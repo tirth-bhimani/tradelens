@@ -210,6 +210,10 @@ REVOKE EXECUTE ON FUNCTION public.delete_user_account() FROM public;
 GRANT EXECUTE ON FUNCTION public.delete_user_account() TO authenticated;
 
 -- ------------------------------------------------------------------------------
--- 5. Purge Any Unimported Default / Mock Trades
+-- 5. Purge Any Unimported Default / Mock Trades & Legacy Sample Weekly Reports
 -- ------------------------------------------------------------------------------
 DELETE FROM public.trades WHERE import_id IS NULL;
+
+DELETE FROM public.weekly_reports 
+WHERE week_start_date IN ('2026-10-12', '2026-10-05', '2026-09-28') 
+  AND top_behavioral_leak = 'Revenge trading after opening session loss';

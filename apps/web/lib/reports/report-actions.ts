@@ -46,67 +46,32 @@ export async function getWeeklyReportsAction(): Promise<{
       return { reports: sorted, latest: sorted[0] || null, error: null };
     }
 
+    // Auto-purge any legacy mock-seeded weekly reports from earlier test iterations
+    try {
+      await supabase
+        .from("weekly_reports")
+        .delete()
+        .eq("user_id", user.id)
+        .in("week_start_date", ["2026-10-12", "2026-10-05", "2026-09-28"])
+        .eq("top_behavioral_leak", "Revenge trading after opening session loss");
+    } catch {
+      // Best-effort cleanup
+    }
+
     const { data, error } = await supabase
       .from("weekly_reports")
       .select("*")
       .eq("user_id", user.id)
       .order("week_start_date", { ascending: false });
 
-    let reportRows = data;
-
-    // Automatic background provisioning: If user is authenticated but has 0 reports in DB,
-    // automatically initialize their archive with the default weekly digests
-    if (user && (!reportRows || reportRows.length === 0)) {
-      try {
-        const toSeed = DEFAULT_WEEKLY_REPORTS.map((r) => ({
-          id: crypto.randomUUID(),
-          user_id: user.id,
-          week_start_date: r.week_start_date,
-          week_end_date: r.week_end_date,
-          total_trades: r.total_trades,
-          winning_trades: r.winning_trades,
-          losing_trades: r.losing_trades,
-          win_rate: r.win_rate,
-          gross_pnl: r.gross_pnl,
-          total_charges: r.total_charges,
-          net_pnl: r.net_pnl,
-          best_day_date: r.best_day_date,
-          best_day_pnl: r.best_day_pnl,
-          worst_day_date: r.worst_day_date,
-          worst_day_pnl: r.worst_day_pnl,
-          adherence_score: r.adherence_score,
-          rule_violations_count: r.rule_violations_count,
-          top_behavioral_leak: r.top_behavioral_leak,
-          top_leak_loss: r.top_leak_loss,
-          focus_item: r.focus_item,
-          metrics_payload: {
-            daily_breakdown: r.daily_breakdown,
-            charges_breakdown: r.charges_breakdown,
-          },
-          email_delivery_status: r.email_delivery_status,
-          email_sent_at: r.email_sent_at,
-        }));
-        await supabase
-          .from("weekly_reports")
-          .upsert(toSeed, { onConflict: "user_id,week_start_date" });
-        const fresh = await supabase
-          .from("weekly_reports")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("week_start_date", { ascending: false });
-        if (fresh.data && fresh.data.length > 0) {
-          reportRows = fresh.data;
-        }
-      } catch {
-        // Fallback to memory
-      }
+    if (error) {
+      return { reports: [], latest: null, error: error.message };
     }
 
-    if (!reportRows || reportRows.length === 0) {
-      const sorted = [...memoryReportsStore].sort(
-        (a, b) => new Date(b.week_start_date).getTime() - new Date(a.week_start_date).getTime()
-      );
-      return { reports: sorted, latest: sorted[0] || null, error: null };
+    const reportRows = data || [];
+
+    if (reportRows.length === 0) {
+      return { reports: [], latest: null, error: null };
     }
 
     const reports: WeeklyReportSummary[] = reportRows.map((r: any) => ({
@@ -247,12 +212,20 @@ export async function generateWeeklyReportAction(customWeekStart?: string): Prom
         const { data: dbTrades } = await supabase
           .from("trades")
           .select("*")
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .not("import_id", "is", null);
         if (dbTrades && dbTrades.length > 0) {
           trades = dbTrades;
         }
       } catch {
-        // Fallback to default metrics
+        // Non-fatal query error
+      }
+
+      if (trades.length === 0) {
+        return {
+          success: false,
+          error: "No imported broker trades found. Please upload your tradebook in the Imports section before generating a weekly audit report.",
+        };
       }
     }
 

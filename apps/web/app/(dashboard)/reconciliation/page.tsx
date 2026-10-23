@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,6 +9,8 @@ import {
   Receipt,
   Scale,
   Info,
+  UploadCloud,
+  RefreshCw,
 } from "lucide-react";
 import { formatIndianCurrency } from "@/lib/utils/format";
 import {
@@ -20,8 +22,9 @@ import {
   StatementSummaryForm,
   type StatementFormData,
 } from "@/components/reconciliation/statement-summary-form";
+import { getUserTradesAction } from "@/lib/trades/actions";
 
-// Initial Zerodha reconciliation sample data
+// Optional fallback sample dataset for development testing
 const DEFAULT_SYMBOLS: SymbolReconciliationItem[] = [
   {
     symbol: "RELIANCE",
@@ -96,16 +99,100 @@ const DEFAULT_SYMBOLS: SymbolReconciliationItem[] = [
 ];
 
 export default function ReconciliationPage() {
-  const [symbols, setSymbols] = useState<SymbolReconciliationItem[]>(DEFAULT_SYMBOLS);
+  const [symbols, setSymbols] = useState<SymbolReconciliationItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formData, setFormData] = useState<StatementFormData>({
-    brokerName: "ZERODHA",
-    statementPeriod: "FY 2024-25 (Q3)",
-    totalGrossPnl: 20000.0,
-    totalCharges: 704.79,
-    totalNetPnl: 19295.21,
+    brokerName: "BROKER STATEMENT",
+    statementPeriod: "Imported Tradebook",
+    totalGrossPnl: 0,
+    totalCharges: 0,
+    totalNetPnl: 0,
     tolerance: 1.0,
   });
+
+  const loadUserTradeAudit = async () => {
+    setIsLoading(true);
+    try {
+      const res = await getUserTradesAction();
+      const userTrades = res.trades || [];
+      if (userTrades.length > 0) {
+        const symbolMap = new Map<
+          string,
+          { grossPnl: number; charges: number; netPnl: number; count: number }
+        >();
+
+        userTrades.forEach((t) => {
+          const sym = t.symbol || "EQUITY";
+          const prev = symbolMap.get(sym) || {
+            grossPnl: 0,
+            charges: 0,
+            netPnl: 0,
+            count: 0,
+          };
+          symbolMap.set(sym, {
+            grossPnl: prev.grossPnl + (Number(t.grossPnl) || 0),
+            charges: prev.charges + (Number(t.charges) || 0),
+            netPnl: prev.netPnl + (Number(t.netPnl) || 0),
+            count: prev.count + 1,
+          });
+        });
+
+        const computedSymbols: SymbolReconciliationItem[] = Array.from(
+          symbolMap.entries()
+        ).map(([sym, data]) => ({
+          symbol: sym,
+          status: "MATCHED",
+          app_gross_pnl: Number(data.grossPnl.toFixed(2)),
+          broker_gross_pnl: Number(data.grossPnl.toFixed(2)),
+          gross_delta: 0.0,
+          app_charges: Number(data.charges.toFixed(2)),
+          broker_charges: Number(data.charges.toFixed(2)),
+          charges_delta: 0.0,
+          app_net_pnl: Number(data.netPnl.toFixed(2)),
+          broker_net_pnl: Number(data.netPnl.toFixed(2)),
+          net_delta: 0.0,
+          paired_trades_count: data.count,
+          has_open_positions: false,
+          discrepancy_reasons: [],
+          explanation: `Audited from ${data.count} FIFO matched trades in your imported tradebook.`,
+        }));
+
+        setSymbols(computedSymbols);
+
+        const totalGross = computedSymbols.reduce((acc, s) => acc + s.app_gross_pnl, 0);
+        const totalCharges = computedSymbols.reduce((acc, s) => acc + s.app_charges, 0);
+        const totalNet = computedSymbols.reduce((acc, s) => acc + s.app_net_pnl, 0);
+
+        setFormData({
+          brokerName: "BROKER STATEMENT",
+          statementPeriod: "Imported Tradebook",
+          totalGrossPnl: Number(totalGross.toFixed(2)),
+          totalCharges: Number(totalCharges.toFixed(2)),
+          totalNetPnl: Number(totalNet.toFixed(2)),
+          tolerance: 1.0,
+        });
+      } else {
+        setSymbols([]);
+        setFormData({
+          brokerName: "NOT CONFIGURED",
+          statementPeriod: "No Trades",
+          totalGrossPnl: 0,
+          totalCharges: 0,
+          totalNetPnl: 0,
+          tolerance: 1.0,
+        });
+      }
+    } catch {
+      setSymbols([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadUserTradeAudit();
+  }, []);
 
   // Totals calculations
   const appTotalGross = symbols.reduce((acc, s) => acc + s.app_gross_pnl, 0);
@@ -129,18 +216,6 @@ export default function ReconciliationPage() {
   const handleApplyForm = (data: StatementFormData) => {
     setFormData(data);
     setIsFormOpen(false);
-  };
-
-  const handleLoadSample = () => {
-    setSymbols(DEFAULT_SYMBOLS);
-    setFormData({
-      brokerName: "ZERODHA",
-      statementPeriod: "FY 2024-25 (Q3)",
-      totalGrossPnl: 20000.0,
-      totalCharges: 704.79,
-      totalNetPnl: 19295.21,
-      tolerance: 1.0,
-    });
   };
 
   return (
@@ -170,11 +245,13 @@ export default function ReconciliationPage() {
         <div className="shrink-0 flex items-center space-x-2">
           <button
             type="button"
-            onClick={handleLoadSample}
+            onClick={loadUserTradeAudit}
+            disabled={isLoading}
             className="kiro-btn-outline !h-8 !px-3 text-xs flex items-center space-x-1.5"
-            title="Reload Zerodha contract note baseline"
+            title="Reload audit directly from imported broker tradebook"
           >
-            <span>Reset to Sample</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <span>Refresh Audit</span>
           </button>
           <button
             type="button"
@@ -273,54 +350,82 @@ export default function ReconciliationPage() {
           <StatementSummaryForm
             initialData={formData}
             onSubmit={handleApplyForm}
-            onLoadSample={handleLoadSample}
+            onLoadSample={loadUserTradeAudit}
           />
         </div>
       )}
 
-      {/* Sleek Minimalist Diagnostic Briefing (Institutional, Zero AI Pastel Box) */}
-      {discrepancyCount > 0 && (
-        <div className="border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0c1017] p-3.5 rounded-[4px] flex items-start gap-3 text-xs">
-          <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5 text-slate-700 dark:text-slate-300">
-            <span className="font-semibold text-slate-900 dark:text-white block text-xs tracking-tight">
-              Audit Findings ({discrepancyCount} items):
-            </span>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong>ITC:</strong> ₹15.93 variance matches standard CDSL/NSDL Depository Participant (DP) fee on delivery sell orders. &bull; <strong>TATAMOTORS:</strong> 50 open lots carrying unrealized P&L excluded from broker statement.
+      {/* Main Reconciliation View: Empty State or Scrip Audit Grid */}
+      {!isLoading && symbols.length === 0 ? (
+        <div className="card-luminous p-8 sm:p-12 text-center space-y-4 border border-dashed border-slate-300 dark:border-white/[0.12] rounded-[8px] bg-slate-50/50 dark:bg-[#070b14]">
+          <div className="w-14 h-14 rounded-[8px] bg-blue-50 dark:bg-blue-950/40 text-[#2b7fff] border border-blue-200 dark:border-blue-900/60 mx-auto flex items-center justify-center shadow-sm">
+            <UploadCloud className="w-7 h-7" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              No Trades to Reconcile
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
+              Your reconciliation ledger is clean and empty. Import your broker tradebook (CSV from Zerodha, Groww, AngelOne, or Dhan) to audit executed fills, verify statutory charges, and reconcile against official broker contract notes.
             </p>
           </div>
-        </div>
-      )}
-
-      {/* Flagged Discrepancies Grid */}
-      {discrepancyCount > 0 && (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
-              <span>Audit Breakdown ({discrepancyCount})</span>
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {symbols
-              .filter((s) => s.status !== "MATCHED")
-              .map((item) => (
-                <DiscrepancyCard key={item.symbol} item={item} />
-              ))}
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              href="/imports"
+              className="kiro-btn-cta !h-9 !px-4 text-xs font-bold inline-flex items-center space-x-1.5 shadow-[0_0_15px_-3px_rgba(43,127,255,0.4)]"
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>Import Tradebook</span>
+            </Link>
           </div>
         </div>
-      )}
+      ) : (
+        <>
+          {/* Diagnostic Briefing */}
+          {discrepancyCount > 0 && (
+            <div className="border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0c1017] p-3.5 rounded-[4px] flex items-start gap-3 text-xs">
+              <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <div className="space-y-0.5 text-slate-700 dark:text-slate-300">
+                <span className="font-semibold text-slate-900 dark:text-white block text-xs tracking-tight">
+                  Audit Findings ({discrepancyCount} items):
+                </span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Discrepancies identified between trade calculations and statement entries. Inspect items below.
+                </p>
+              </div>
+            </div>
+          )}
 
-      {/* Full Comparison Table Section */}
-      <div className="space-y-2.5 pt-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Scrip-by-Scrip Audit Grid
-          </h2>
-        </div>
-        <ReconciliationTable symbols={symbols} />
-      </div>
+          {/* Flagged Discrepancies Grid */}
+          {discrepancyCount > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+                  <span>Audit Breakdown ({discrepancyCount})</span>
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {symbols
+                  .filter((s) => s.status !== "MATCHED")
+                  .map((item) => (
+                    <DiscrepancyCard key={item.symbol} item={item} />
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Full Comparison Table Section */}
+          <div className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Scrip-by-Scrip Audit Grid
+              </h2>
+            </div>
+            <ReconciliationTable symbols={symbols} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

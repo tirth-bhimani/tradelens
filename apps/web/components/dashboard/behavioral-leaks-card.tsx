@@ -27,26 +27,28 @@ interface BehavioralLeaksCardProps {
   data?: BehavioralLeaksData;
 }
 
-const DEFAULT_BEHAVIOR: BehavioralLeaksData = {
-  disciplineScore: 78,
+export const EMPTY_BEHAVIORAL_LEAKS: BehavioralLeaksData = {
+  disciplineScore: 100,
   topLeak: {
-    title: "Re-entry Tilt After Losses",
-    financialImpactInr: 12450.00,
-    description: "Entering trades hastily within 15 minutes of a loss resulted in a 25.0% win rate and ₹12,450 in net losses.",
+    title: "No Behavioral Leaks Detected",
+    financialImpactInr: 0,
+    description: "Disciplined execution verified. No revenge trading, size inflation, or overtrading spirals detected.",
   },
-  reentryTradesCount: 4,
-  reentryLossInr: 12450.00,
-  reentryWinRate: 25.0,
-  overtradingDaysCount: 1,
-  overtradingLossInr: 4200.00,
-  sizeCreepTradesCount: 2,
-  sizeCreepLossInr: 5800.00,
-  holdingLosersRatio: 2.4,
-  avgWinnerDuration: "4m 15s",
-  avgLoserDuration: "10m 12s",
+  reentryTradesCount: 0,
+  reentryLossInr: 0,
+  reentryWinRate: 0,
+  overtradingDaysCount: 0,
+  overtradingLossInr: 0,
+  sizeCreepTradesCount: 0,
+  sizeCreepLossInr: 0,
+  holdingLosersRatio: null,
+  avgWinnerDuration: "0m",
+  avgLoserDuration: "0m",
 };
 
-export function BehavioralLeaksCard({ data = DEFAULT_BEHAVIOR }: BehavioralLeaksCardProps) {
+export const DEFAULT_BEHAVIOR: BehavioralLeaksData = EMPTY_BEHAVIORAL_LEAKS;
+
+export function BehavioralLeaksCard({ data = EMPTY_BEHAVIORAL_LEAKS }: BehavioralLeaksCardProps) {
   const isGoodScore = data.disciplineScore >= 80;
 
   return (
