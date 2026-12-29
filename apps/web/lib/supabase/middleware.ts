@@ -1,4 +1,5 @@
-import { createServerClient } from "@supabase/ssr";
+import { supabaseConfig, sessionOptions, sessionCookie } from "./config";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export const PROTECTED_ROUTES = [
@@ -7,95 +8,49 @@ export const PROTECTED_ROUTES = [
   "/trades",
   "/imports",
   "/reconciliation",
-  "/rule-lab",
+  "/rule-lab", "/rules", "/coach", "/settings", "/tilt-autopsy", "/reports", "/insights",
 ];
 
 export const AUTH_ROUTES = ["/login", "/signup"];
 
 export function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
+  return PROTECTED_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"));
 }
 
 export function isAuthRoute(pathname: string): boolean {
-  return AUTH_ROUTES.some((route) => pathname.startsWith(route));
+  return AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"));
 }
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isProtected = isProtectedRoute(pathname);
   const isAuth = isAuthRoute(pathname);
-
-  // 1. Fast path: If the route is neither protected nor auth-restricted (e.g. landing, public APIs),
-  // return immediately without blocking on an outbound Supabase HTTPS network round-trip.
-  if (!isProtected && !isAuth) {
-    return NextResponse.next({ request });
+  const next = () => NextResponse.next({ request: { headers: request.headers } });
+  let response = next();
+  const redirect = (path: string) => {
+    const url = new URL(path, process.env.NEXT_PUBLIC_APP_URL || request.url);
+    if (path === "/login") url.searchParams.set("redirectTo", pathname + request.nextUrl.search);
+    const result = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) result.cookies.set(cookie);
+    return result;
+  };
+  if (!request.cookies.getAll().some(c => c.name.startsWith("sb-"))) {
+    return isProtected ? redirect("/login") : response;
   }
-
-  // 2. Fast path: Inspect cookie store for Supabase session tokens.
-  const allCookies = request.cookies.getAll();
-  const hasAuthCookie = allCookies.some(
-    (c) => c.name.includes("-auth-token") || c.name.startsWith("sb-")
-  );
-
-  // If visiting a protected route with no auth cookies, redirect to login immediately (0ms latency).
-  if (isProtected && !hasAuthCookie) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(url);
-  }
-
-  // If visiting login/signup with no auth cookies, allow immediately without verifying anything.
-  if (isAuth && !hasAuthCookie) {
-    return NextResponse.next({ request });
-  }
-
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
-  const supabaseAnonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    "dummy-anon-key";
-
+  const { supabaseUrl, supabaseAnonKey } = supabaseConfig();
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: sessionOptions,
     cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        supabaseResponse = NextResponse.next({
-          request,
-        });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
-        );
+      getAll: () => request.cookies.getAll(),
+      setAll(changes: Array<{ name: string; value: string; options: CookieOptions }>) {
+        changes.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = next();
+        changes.forEach(({ name, value, options }) => response.cookies.set(name, value, sessionCookie(options)));
       },
     },
   });
-
-  // Verify token with Supabase only when cookies are present and route requires validation
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // 3. If token invalid/expired on protected route -> redirect to /login
-  if (!user && isProtected) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(url);
-  }
-
-  // 4. If active session on /login or /signup -> redirect to /dashboard
-  if (user && isAuth) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
-
-  return supabaseResponse;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user && isProtected) return redirect("/login");
+  if (user && isAuth && request.method === "GET") return redirect("/dashboard");
+  return response;
 }

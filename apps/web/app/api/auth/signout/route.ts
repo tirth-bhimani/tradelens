@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     await supabase.auth.signOut();
   } catch (err: unknown) {
-    console.warn("Server signout error:", err);
+    console.warn("Server signout failed");
   }
 
   const response = NextResponse.json({ success: true });
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   // Explicitly clear all Supabase auth cookies from response headers
   const allCookies = request.cookies.getAll();
   for (const cookie of allCookies) {
-    if (cookie.name.includes("sb-") || cookie.name.includes("supabase")) {
+    if (cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")) {
       response.cookies.delete(cookie.name);
     }
   }

@@ -1,3 +1,4 @@
+import { validRule } from "@/lib/security/validation";
 import { TranslateRuleResponse } from "./types";
 
 const SYSTEM_PROMPT = `You are the TradeLens Institutional Rule Compiler. You translate plain-English trader requests into strict, validated JSON matching our 9 canonical behavioral rules:
@@ -39,7 +40,7 @@ export async function translateRuleWithAi(
   // 1. Try Gemini Cloud AI API if key is present
   if (apiKey) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`;
       const payload = {
         contents: [
           {
@@ -55,7 +56,9 @@ export async function translateRuleWithAi(
 
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        redirect: "error",
+        cache: "no-store",
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(8000),
       });
@@ -65,7 +68,8 @@ export async function translateRuleWithAi(
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (text) {
           const parsed = JSON.parse(text);
-          if (parsed && typeof parsed === "object" && parsed.success !== undefined) {
+          if (parsed && typeof parsed === "object" && typeof parsed.success === "boolean" && typeof parsed.explanation === "string" &&
+              (parsed.is_supported === false ? parsed.rule === null : parsed.is_supported === true && validRule(parsed.rule))) {
             return {
               ...parsed,
               engine_used: `GEMINI_${geminiModel.toUpperCase().replace(/-/g, "_")}`,

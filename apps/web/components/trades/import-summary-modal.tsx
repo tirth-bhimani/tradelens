@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, AlertTriangle, AlertCircle, X, ChevronDown, ChevronUp, ArrowRight, Layers, FileSpreadsheet } from "lucide-react";
@@ -15,11 +17,8 @@ interface ImportSummaryModalProps {
 export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryModalProps) {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
   const [filterType, setFilterType] = useState<string>("ALL");
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -66,13 +65,13 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
           role="dialog"
           aria-modal="true"
           aria-labelledby="import-summary-title"
-          className="relative w-full max-w-xl max-h-[85vh] flex flex-col bg-white dark:bg-[#0f172a] rounded-[8px] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden z-10 my-auto"
+          className="relative w-full max-w-xl max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 rounded-panel border border-slate-200 dark:border-slate-800 shadow-elevated overflow-hidden z-10 my-auto"
         >
           {/* Header */}
           <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between shrink-0">
             <div className="flex items-center space-x-3">
               <div
-                className={`w-10 h-10 rounded-[6px] flex items-center justify-center ${
+                className={`w-10 h-10 rounded-control flex items-center justify-center ${
                   summary.status === "completed"
                     ? isAllDuplicates
                       ? "bg-amber-50 dark:bg-amber-950/50 text-amber-600"
@@ -101,10 +100,10 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                       : "Tradebook Import Completed"
                     : "Import Ingestion Failed"}
                 </h3>
-                <div className="flex items-center space-x-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="flex items-center space-x-2 text-ui text-slate-500 dark:text-slate-400 mt-0.5">
                   <span className="font-medium truncate max-w-[200px]">{summary.file_name}</span>
                   <span>•</span>
-                  <span className="uppercase font-semibold tracking-wider text-[11px] px-1.5 py-0.2 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="uppercase font-semibold tracking-wider text-caption px-1.5 py-0.2 rounded-small bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                     {summary.broker}
                   </span>
                 </div>
@@ -114,7 +113,7 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-[4px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="p-1 rounded-small text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               title="Close modal (Esc)"
             >
               <X className="w-4 h-4" />
@@ -125,7 +124,7 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
           <div className="p-6 space-y-5 flex-1 overflow-y-auto">
             {/* Informational Banner for 100% duplicate */}
             {isAllDuplicates && (
-              <div className="p-3.5 rounded-[6px] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex items-start space-x-2.5 text-xs text-amber-900 dark:text-amber-300">
+              <div className="p-3.5 rounded-control bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex items-start space-x-2.5 text-ui text-amber-900 dark:text-amber-300">
                 <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div>
                   <strong className="font-semibold block">All Fills Already Imported</strong>
@@ -137,8 +136,8 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
             {/* Metric Cards Grid */}
             <div className="grid grid-cols-3 gap-3">
               {/* Total Rows */}
-              <div className="p-3.5 rounded-[6px] bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 text-center space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              <div className="p-3.5 rounded-control bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 text-center space-y-1">
+                <span className="text-caption font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Total Rows
                 </span>
                 <span className="text-xl font-extrabold text-slate-900 dark:text-white">
@@ -147,8 +146,8 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
               </div>
 
               {/* Successfully Imported */}
-              <div className="p-3.5 rounded-[6px] bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-center space-y-1">
-                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
+              <div className="p-3.5 rounded-control bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-center space-y-1">
+                <span className="text-caption font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
                   Imported
                 </span>
                 <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
@@ -157,8 +156,8 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
               </div>
 
               {/* Skipped / Duplicate */}
-              <div className="p-3.5 rounded-[6px] bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-center space-y-1">
-                <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
+              <div className="p-3.5 rounded-control bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-center space-y-1">
+                <span className="text-caption font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
                   Skipped
                 </span>
                 <span className="text-xl font-extrabold text-amber-700 dark:text-amber-300">
@@ -169,15 +168,15 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
 
             {/* Expandable Issues Accordion */}
             {issues.length > 0 && (
-              <div className="border border-slate-200 dark:border-slate-800 rounded-[6px] overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-control overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setIsAccordionOpen(!isAccordionOpen)}
-                  className="w-full px-4 py-3 bg-slate-50/80 dark:bg-slate-850 dark:bg-slate-800/50 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition select-none"
+                  className="w-full px-4 py-3 bg-slate-50/80 dark:bg-slate-850 dark:bg-slate-800/50 flex items-center justify-between text-ui font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition select-none"
                 >
                   <div className="flex items-center space-x-2">
                     <span className="font-bold">Line-by-Line Audit Report</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                    <span className="px-2 py-0.5 rounded-full text-caption font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
                       {issues.length} {issues.length === 1 ? "notice" : "notices"}
                     </span>
                   </div>
@@ -189,15 +188,15 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                 </button>
 
                 {isAccordionOpen && (
-                  <div className="p-3 space-y-2.5 bg-white dark:bg-[#0b101b] border-t border-slate-200 dark:border-slate-800">
+                  <div className="p-3 space-y-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
                     {/* Filter Pills */}
-                    <div className="flex items-center space-x-1.5 pb-2 border-b border-slate-100 dark:border-slate-800 text-[11px]">
+                    <div className="flex items-center space-x-1.5 pb-2 border-b border-slate-100 dark:border-slate-800 text-caption">
                       <button
                         type="button"
                         onClick={() => setFilterType("ALL")}
-                        className={`px-2 py-0.5 rounded-[3px] font-medium transition ${
+                        className={`px-2 py-0.5 rounded-small font-medium transition ${
                           filterType === "ALL"
-                            ? "bg-[#387ed1] text-white"
+                            ? "bg-action text-white"
                             : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
                         }`}
                       >
@@ -207,7 +206,7 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                         <button
                           type="button"
                           onClick={() => setFilterType("DUPLICATE_FILL")}
-                          className={`px-2 py-0.5 rounded-[3px] font-medium transition ${
+                          className={`px-2 py-0.5 rounded-small font-medium transition ${
                             filterType === "DUPLICATE_FILL"
                               ? "bg-amber-600 text-white"
                               : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
@@ -220,7 +219,7 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                         <button
                           type="button"
                           onClick={() => setFilterType("CORRUPT_DATA")}
-                          className={`px-2 py-0.5 rounded-[3px] font-medium transition ${
+                          className={`px-2 py-0.5 rounded-small font-medium transition ${
                             filterType === "CORRUPT_DATA"
                               ? "bg-rose-600 text-white"
                               : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100"
@@ -236,17 +235,17 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                       {filteredIssues.map((issue: RowIssue, idx: number) => (
                         <div
                           key={idx}
-                          className="p-2.5 rounded-[4px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between text-xs space-x-2"
+                          className="p-2.5 rounded-small bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between text-ui space-x-2"
                         >
                           <div className="space-y-0.5">
                             <div className="flex items-center space-x-2">
                               {issue.row_index && (
-                                <span className="font-mono text-[10px] font-bold text-slate-400">
+                                <span className="tabular-nums text-caption font-bold text-slate-400">
                                   Row #{issue.row_index}
                                 </span>
                               )}
                               <span
-                                className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold uppercase ${
+                                className={`px-1.5 py-0.5 rounded-small text-caption font-bold uppercase ${
                                   issue.issue_type === "DUPLICATE_FILL"
                                     ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                                     : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
@@ -255,12 +254,12 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
                                 {issue.issue_type === "DUPLICATE_FILL" ? "Duplicate" : "Invalid"}
                               </span>
                               {issue.trade_id && (
-                                <span className="font-mono text-[10px] text-slate-500">
+                                <span className="tabular-nums text-caption text-slate-500">
                                   ID: {issue.trade_id}
                                 </span>
                               )}
                             </div>
-                            <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
+                            <p className="text-slate-600 dark:text-slate-300 text-caption leading-relaxed">
                               {issue.message}
                             </p>
                           </div>
@@ -278,7 +277,7 @@ export function ImportSummaryModal({ isOpen, onClose, summary }: ImportSummaryMo
             <button
               type="button"
               onClick={onClose}
-              className="btn-zerodha-primary text-xs py-2 px-4 flex items-center space-x-1.5"
+              className="button-primary text-ui py-2 px-4 flex items-center space-x-1.5"
             >
               <span>Done</span>
               <ArrowRight className="w-3.5 h-3.5" />

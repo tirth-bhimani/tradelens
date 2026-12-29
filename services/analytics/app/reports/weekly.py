@@ -344,11 +344,6 @@ class WeeklyReportEngine:
             top_leak_loss=to_currency(top_leak_loss),
             focus_item=focus_item,
             daily_breakdown=daily_breakdown,
-            charges_breakdown={
-                "brokerage": to_currency(total_charges * Decimal("0.40")),
-                "stt": to_currency(total_charges * Decimal("0.30")),
-                "exchange_turnover": to_currency(total_charges * Decimal("0.10")),
-                "gst": to_currency(total_charges * Decimal("0.15")),
-                "stamp_duty": to_currency(total_charges * Decimal("0.05")),
-            },
+            # Trades persist the total fee only. Do not invent an itemized split.
+            charges_breakdown={},
         )

@@ -283,10 +283,6 @@ def test_reports_api_endpoints():
         )
     assert exc_info.value.status_code == 401
 
-    cron_ok = run_batch_weekly_cron(
-        request=BatchCronRequest(),
-        authorization="Bearer tradelens-cron-secret-dev",
-    )
-    assert cron_ok["status"] == "success"
-    assert "cron completed" in cron_ok["message"].lower()
-
+    with pytest.raises(HTTPException) as missing_worker:
+        run_batch_weekly_cron(request=BatchCronRequest(), authorization="Bearer " + "b" * 32)
+    assert missing_worker.value.status_code == 503

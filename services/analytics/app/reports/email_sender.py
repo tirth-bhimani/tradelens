@@ -8,6 +8,7 @@ for offline development and isolated test suites.
 from __future__ import annotations
 
 import logging
+from html import escape
 from typing import Any
 from uuid import uuid4
 
@@ -25,7 +26,8 @@ def render_weekly_report_html(
     app_url: str = "http://localhost:3000",
 ) -> str:
     """Generate responsive HTML email content for the weekly report."""
-    display_name = user_name or "Trader"
+    display_name = escape(user_name or "Trader")
+    app_url = escape(app_url.rstrip("/"))
     is_profit = summary.net_pnl >= 0
     pnl_color = "#10b981" if is_profit else "#ef4444"
     pnl_sign = "+" if is_profit else ""
@@ -34,12 +36,12 @@ def render_weekly_report_html(
     charges_formatted = f"₹{summary.total_charges:,.2f}"
 
     best_day_str = (
-        f"{summary.best_day_date} (+₹{summary.best_day_pnl:,.2f})"
+        f"{escape(str(summary.best_day_date))} (+₹{summary.best_day_pnl:,.2f})"
         if summary.best_day_date
         else "N/A"
     )
     worst_day_str = (
-        f"{summary.worst_day_date} (₹{summary.worst_day_pnl:,.2f})"
+        f"{escape(str(summary.worst_day_date))} (₹{summary.worst_day_pnl:,.2f})"
         if summary.worst_day_date
         else "N/A"
     )
@@ -52,7 +54,7 @@ def render_weekly_report_html(
                 Top Behavioral Leak Detected
             </div>
             <div style="font-size: 14px; font-weight: 600; color: #fecaca;">
-                {summary.top_behavioral_leak}
+                {escape(str(summary.top_behavioral_leak))}
             </div>
             <div style="font-size: 12px; color: #fca5a5; margin-top: 4px;">
                 Estimated drag: -₹{summary.top_leak_loss:,.2f}
@@ -82,7 +84,7 @@ def render_weekly_report_html(
           </td>
           <td align="right">
             <span style="font-size: 11px; font-family: monospace; color: #94a3b8; background-color: #1e293b; padding: 4px 8px; border-radius: 4px;">
-              {summary.week_start_date} → {summary.week_end_date}
+              {escape(str(summary.week_start_date))} → {escape(str(summary.week_end_date))}
             </span>
           </td>
         </tr>
@@ -147,7 +149,7 @@ def render_weekly_report_html(
         ★ Your Actionable Focus For Next Week
       </div>
       <div style="font-size: 14px; line-height: 1.5; color: #e0f2fe; font-weight: 500;">
-        {summary.focus_item}
+        {escape(str(summary.focus_item))}
       </div>
     </div>
 
@@ -182,15 +184,16 @@ def send_weekly_report_email(
     summary: WeeklyReportSummary,
     user_name: str | None = None,
     app_url: str = "http://localhost:3000",
+    delivery_key: str | None = None,
 ) -> dict[str, Any]:
     """Dispatch the weekly digest email via Resend or return mock payload if unconfigured."""
     html_content = render_weekly_report_html(summary, user_name=user_name, app_url=app_url)
-    subject = f"TradeLens Weekly Digest: {summary.week_start_date} → {summary.week_end_date}"
+    subject = f"TradeLens Weekly Digest: {escape(str(summary.week_start_date))} → {escape(str(summary.week_end_date))}"
 
     # If no Resend API key configured, safely simulate delivery
     if not settings.resend_api_key or settings.resend_api_key.strip() in ("", "mock", "placeholder"):
         logger.info(
-            f"[WeeklyReportEmail] Simulated dispatch to {to_email} (RESEND_API_KEY unconfigured). "
+            f"[WeeklyReportEmail] Simulated dispatch (RESEND_API_KEY unconfigured). "
             f"HTML length: {len(html_content)} bytes."
         )
         return {
@@ -217,6 +220,7 @@ def send_weekly_report_email(
                 headers={
                     "Authorization": f"Bearer {settings.resend_api_key}",
                     "Content-Type": "application/json",
+                    **({"Idempotency-Key": delivery_key} if delivery_key else {}),
                 },
                 json=payload,
             )
@@ -228,10 +232,10 @@ def send_weekly_report_email(
                 "id": res_json.get("id"),
                 "to": to_email,
             }
-    except Exception as exc:
-        logger.error(f"[WeeklyReportEmail] Resend delivery failed for {to_email}: {exc}")
+    except Exception:
+        logger.error("Weekly report delivery failed")
         return {
             "status": "failed",
-            "error": str(exc),
+            "error": "Email delivery failed",
             "to": to_email,
         }

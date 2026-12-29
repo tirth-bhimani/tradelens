@@ -5,11 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- Compatibility layer for local standard PostgreSQL testing
-CREATE SCHEMA IF NOT EXISTS auth;
-CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID AS $$
-  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$$ LANGUAGE sql STABLE;
+-- Use the Supabase-managed auth.uid() function without replacing it.
 
 -- 2. Profiles Table
 CREATE TABLE IF NOT EXISTS profiles (

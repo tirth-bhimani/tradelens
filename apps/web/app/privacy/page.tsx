@@ -11,9 +11,9 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#050814] text-slate-900 dark:text-slate-100 selection:bg-[#2b7fff] selection:text-white transition-colors duration-200">
+    <div className="min-h-screen bg-background dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-brand selection:text-white transition-colors duration-200">
       {/* Top Header */}
-      <header className="h-16 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#070b16]/80 backdrop-blur-xl sticky top-0 z-50 px-4 sm:px-8 flex items-center justify-between">
+      <header className="workspace-nav sticky z-50 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <BrandLogo variant="horizontal" size="md" href="/" />
         </div>
@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
           <ThemeToggle />
           <Link
             href="/"
-            className="kiro-btn-outline !h-8 !px-3 text-xs inline-flex items-center space-x-1.5"
+            className="button-outline !h-8 !px-3 text-ui inline-flex items-center space-x-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Home</span>
@@ -31,24 +31,24 @@ export default function PrivacyPolicyPage() {
 
       {/* Hero Header */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-12 pb-8">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-[5px] bg-blue-500/10 border border-blue-500/20 text-[#2b7fff] text-xs font-mono font-semibold uppercase tracking-wider mb-4">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-small bg-blue-500/10 border border-blue-500/20 text-accent text-ui tabular-nums font-semibold uppercase tracking-wider mb-4">
           <Scale className="w-3.5 h-3.5" />
           <span>Statutory Compliance: DPDP Act 2023</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-3">
           Privacy Policy
         </h1>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-ui sm:text-copy text-slate-600 dark:text-slate-400">
           Last Updated: October 2026 • Effective Date: October 2026 • Jurisdiction: Republic of India
         </p>
       </div>
 
       {/* Main Content Body */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pb-24 space-y-10 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pb-24 space-y-10 text-ui sm:text-copy leading-relaxed text-slate-700 dark:text-slate-300">
         {/* Section 1 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-3">
+        <section className="surface-panel p-6 sm:p-8 space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#2b7fff]" />
+            <ShieldCheck className="w-4 h-4 text-accent" />
             <span>1. Regulatory Framework &amp; Data Fiduciary Status</span>
           </h2>
           <p>
@@ -60,21 +60,21 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 2 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-4">
+        <section className="surface-panel p-6 sm:p-8 space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Database className="w-4 h-4 text-[#2b7fff]" />
+            <Database className="w-4 h-4 text-accent" />
             <span>2. Categories of Data Processed</span>
           </h2>
           <div className="space-y-3">
             <p><strong>A. Information You Provide:</strong></p>
-            <ul className="list-disc pl-5 space-y-1.5 text-xs">
+            <ul className="list-disc pl-5 space-y-1.5 text-ui">
               <li>Profile data: Email address, display name, and trading timezone (default <code>Asia/Kolkata</code>).</li>
               <li>Broker Tradebooks: Uploaded CSV files containing exchange order timestamps, trading symbol, buy/sell flags, quantity, execution price, and broker order IDs.</li>
               <li>Personal Rulebooks: Custom risk thresholds, maximum loss limits, and psychological discipline rules.</li>
             </ul>
 
             <p className="pt-2"><strong>B. What We Strictly NEVER Collect:</strong></p>
-            <div className="p-3.5 rounded-[6px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs space-y-1">
+            <div className="p-3.5 rounded-control bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-ui space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Zero-Credential Architecture</span>
@@ -87,13 +87,13 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 3 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-3">
+        <section className="surface-panel p-6 sm:p-8 space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Scale className="w-4 h-4 text-[#2b7fff]" />
+            <Scale className="w-4 h-4 text-accent" />
             <span>3. Purpose of Processing</span>
           </h2>
           <p>We process your trade data exclusively for the explicit purposes consented to at sign-up:</p>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs">
+          <ul className="list-disc pl-5 space-y-1.5 text-ui">
             <li>Deterministic FIFO pairing of raw buy/sell fills into closed round-trip trades.</li>
             <li>Auditing statutory Indian exchange charges (STT, GST, SEBI Turnover fees, Stamp Duty).</li>
             <li>Identifying behavioral trading leaks (revenge trading cascades, sizing tilt, overtrading spirals).</li>
@@ -102,14 +102,14 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 4 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-3">
+        <section className="surface-panel p-6 sm:p-8 space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#2b7fff]" />
+            <Lock className="w-4 h-4 text-accent" />
             <span>4. Storage Residency &amp; Security Controls</span>
           </h2>
           <p>
-            All user databases, encrypted storage buckets, and processing services are anchored within the
-            <strong> Republic of India (AWS Mumbai <code>ap-south-1</code> region / Supabase India)</strong>, ensuring full domestic data residency.
+            Storage locations depend on the configured hosting and database providers.
+            When external AI is enabled, rule prompts or aggregate trading metrics may be sent to the configured AI provider.
           </p>
           <p>
             Every outgoing CSV export is actively sanitized against <strong>CWE-1236 (CSV / Formula Injection)</strong>,
@@ -119,33 +119,33 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 5 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-4">
+        <section className="surface-panel p-6 sm:p-8 space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Scale className="w-4 h-4 text-[#2b7fff]" />
+            <Scale className="w-4 h-4 text-accent" />
             <span>5. Your Rights as a Data Principal (DPDP Act 2023)</span>
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs">
-            <div className="p-3.5 rounded-[6px] bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-ui">
+            <div className="p-3.5 rounded-control bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
               <div className="font-bold text-slate-900 dark:text-white">Right to Access &amp; Portability (Sec 11)</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-caption text-slate-500">
                 Download a complete, machine-readable ZIP archive of all raw fills, paired trades, rules, and reports anytime via Settings &gt; Data &amp; Privacy.
               </p>
             </div>
-            <div className="p-3.5 rounded-[6px] bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
+            <div className="p-3.5 rounded-control bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
               <div className="font-bold text-slate-900 dark:text-white">Right to Erasure (Sec 12(3))</div>
-              <p className="text-[11px] text-slate-500">
-                Permanently purge specific uploaded tradebooks or wipe your entire account and stored files with zero residue.
+              <p className="text-caption text-slate-500">
+                Request deletion of imported tradebooks or your account. Backup retention depends on the hosting provider.
               </p>
             </div>
-            <div className="p-3.5 rounded-[6px] bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
+            <div className="p-3.5 rounded-control bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
               <div className="font-bold text-slate-900 dark:text-white">Right of Grievance Redressal (Sec 13)</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-caption text-slate-500">
                 Direct statutory access to our designated Grievance Redressal Officer before escalating to the Data Protection Board of India.
               </p>
             </div>
-            <div className="p-3.5 rounded-[6px] bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
+            <div className="p-3.5 rounded-control bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] space-y-1">
               <div className="font-bold text-slate-900 dark:text-white">Right to Nominate (Sec 14)</div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-caption text-slate-500">
                 Designate a nominee who may exercise data rights on your behalf in the event of death or incapacity.
               </p>
             </div>
@@ -153,16 +153,16 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 6 */}
-        <section className="card-luminous p-6 sm:p-8 space-y-3">
+        <section className="surface-panel p-6 sm:p-8 space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Mail className="w-4 h-4 text-[#2b7fff]" />
+            <Mail className="w-4 h-4 text-accent" />
             <span>6. Grievance Redressal Officer Contact</span>
           </h2>
           <p>
             In accordance with the Digital Personal Data Protection Act, 2023, the contact details of the designated
             Data Protection &amp; Grievance Redressal Officer are:
           </p>
-          <div className="p-4 rounded-[6px] bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs font-mono space-y-1.5">
+          <div className="p-4 rounded-control bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-ui tabular-nums space-y-1.5">
             <div><strong>Designation:</strong> Data Protection &amp; Grievance Redressal Officer</div>
             <div><strong>Entity:</strong> TradeLens Technologies Private Limited</div>
             <div><strong>Email:</strong> grievance@tradelens.in</div>

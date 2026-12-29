@@ -3,7 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { Lock, Mail, ArrowRight, Clock } from "lucide-react";
 import { loginWithEmail, signInWithGoogle, type AuthState } from "@/lib/auth/actions";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -15,7 +16,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="hero-kiro-btn-cta w-full !py-3 text-xs font-bold shadow-[0_0_20px_rgba(43,127,255,0.4)] disabled:opacity-50"
+      className="button-primary w-full !py-3 text-ui font-bold shadow-panel disabled:opacity-50"
     >
       <span>{pending ? "Signing in..." : "Sign In with Email"}</span>
       <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -24,7 +25,7 @@ function SubmitButton() {
 }
 
 function LoginForm() {
-  const [state, formAction] = useFormState<AuthState, FormData>(loginWithEmail, {});
+  const [state, formAction] = useActionState<AuthState, FormData>(loginWithEmail, {});
   const searchParams = useSearchParams();
 
   const reason = searchParams.get("reason");
@@ -38,25 +39,21 @@ function LoginForm() {
         <BrandLogo variant="horizontal" size="lg" href="/" />
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight pt-1">Welcome Back</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-ui text-slate-500 dark:text-slate-400">
             Sign in to your trading journal and backtesting workspace
           </p>
         </div>
       </div>
 
       {/* Auth Card: TradersJournal Luminous Glass Card */}
-      <div className="p-7 sm:p-8 card-luminous rounded-[12px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] space-y-5 shadow-xl relative overflow-hidden">
+      <div className="p-7 sm:p-8 surface-panel rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 space-y-5 shadow-xl relative overflow-hidden">
         {/* Subtle Ambient Bloom inside Auth Card */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 w-60 h-60 rounded-full bg-blue-500/10 dark:bg-blue-600/10 blur-3xl"
-        />
 
         {/* Google OAuth Button */}
         <form action={signInWithGoogle}>
           <button
             type="submit"
-            className="hero-kiro-btn-outline w-full !py-2.5 text-xs font-semibold"
+            className="button-outline w-full !py-2.5 text-ui font-semibold"
           >
             <svg className="w-4 h-4 mr-2.5" viewBox="0 0 24 24">
               <path
@@ -83,7 +80,7 @@ function LoginForm() {
         {/* Divider */}
         <div className="relative flex items-center justify-center">
           <div className="border-t border-slate-200 dark:border-slate-700 w-full"></div>
-          <span className="bg-white/90 dark:bg-slate-800/90 px-3 text-[11px] font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
+          <span className="whitespace-nowrap shrink-0 px-3 text-caption font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Or with email
           </span>
           <div className="border-t border-slate-200 dark:border-slate-700 w-full"></div>
@@ -91,7 +88,7 @@ function LoginForm() {
 
         {/* Inactivity Timeout Banner */}
         {reason === "timeout" && (
-          <div className="p-3.5 rounded-[6px] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start space-x-2.5 text-xs text-amber-800 dark:text-amber-300">
+          <div className="p-3.5 rounded-control bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start space-x-2.5 text-ui text-amber-800 dark:text-amber-300">
             <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
             <div>
               <span className="font-semibold block text-slate-900 dark:text-white">Session Expired</span>
@@ -102,14 +99,14 @@ function LoginForm() {
 
         {/* OAuth Redirect Error Banner */}
         {errorMsg && (
-          <div className="p-3 rounded-[6px] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
+          <div className="p-3 rounded-control bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-ui font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
             {errorMsg}
           </div>
         )}
 
         {/* Form Error Banner */}
         {state?.error && (
-          <div className="p-3 rounded-[6px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-400">
+          <div className="p-3 rounded-control bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-ui font-medium text-rose-700 dark:text-rose-400">
             {state.error}
           </div>
         )}
@@ -119,7 +116,7 @@ function LoginForm() {
           <input type="hidden" name="redirectTo" value={redirectTo} />
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300" htmlFor="email">
+            <label className="text-ui font-semibold text-slate-700 dark:text-slate-300" htmlFor="email">
               Email Address
             </label>
             <div className="relative">
@@ -130,13 +127,13 @@ function LoginForm() {
                 type="email"
                 required
                 placeholder="trader@example.com"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#387ed1] focus:ring-1 focus:ring-[#387ed1] transition"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300" htmlFor="password">
+            <label className="text-ui font-semibold text-slate-700 dark:text-slate-300" htmlFor="password">
               Password
             </label>
             <div className="relative">
@@ -147,7 +144,7 @@ function LoginForm() {
                 type="password"
                 required
                 placeholder="••••••••"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#387ed1] focus:ring-1 focus:ring-[#387ed1] transition"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition"
               />
             </div>
           </div>
@@ -157,9 +154,9 @@ function LoginForm() {
       </div>
 
       {/* Footer Link */}
-      <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-center text-ui text-slate-500 dark:text-slate-400">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="text-[#387ed1] dark:text-sky-400 hover:underline font-semibold">
+        <Link href="/signup" className="text-accent dark:text-sky-400 hover:underline font-semibold">
           Create free account
         </Link>
       </p>
@@ -169,24 +166,15 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-[#f8fafc] dark:bg-[#050814] text-slate-900 dark:text-slate-100 transition-colors duration-200 relative overflow-hidden">
-      {/* Background Grid & Ambient Mesh */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 inset-x-0 h-96 bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,rgba(43,127,255,0.15),transparent)] dark:block hidden"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-tech-grid opacity-35 dark:opacity-25"
-      />
+    <main className="auth-screen min-h-screen flex items-center justify-center p-4 bg-background dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 relative overflow-hidden">
       {/* Top Floating Controls */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+      <div className="auth-tools absolute top-4 right-4 sm:top-6 sm:right-6">
         <ThemeToggle />
       </div>
 
       <Suspense
         fallback={
-          <div className="w-full max-w-md p-8 card-zerodha-glass space-y-4 animate-pulse">
+          <div className="w-full max-w-md p-8 surface-panel space-y-4 animate-pulse">
             <div className="h-6 w-32 bg-slate-200 dark:bg-slate-800 rounded mx-auto" />
             <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded mx-auto" />
             <div className="h-32 bg-slate-100 dark:bg-slate-800/50 rounded" />

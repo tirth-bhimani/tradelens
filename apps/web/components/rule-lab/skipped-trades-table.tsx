@@ -37,48 +37,48 @@ export function SkippedTradesTable({ trades, summary }: SkippedTradesTableProps)
   return (
     <div
       data-testid="skipped-trades-table"
-      className="p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-[6px] bg-white dark:bg-[#090e1a] space-y-4 shadow-sm transition-all duration-200"
+      className="p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-control bg-white dark:bg-slate-900 space-y-4 shadow-sm transition-all duration-200"
     >
       {/* Header and Summary Ribbon */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="space-y-0.5">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
             <span>Disqualified Trades Ledger</span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+            <span className="px-2 py-0.5 rounded text-caption tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
               {summary.total_skipped} Disqualified
             </span>
           </h4>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-caption text-slate-500 dark:text-slate-400">
             Granular breakdown of avoided losses and sacrificed winning trades prevented by the rule.
           </p>
         </div>
 
         {/* Financial Edge Summary */}
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-2 tabular-nums text-ui">
           <div className="px-2.5 py-1 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400">
-            <span className="text-[10px] uppercase font-sans text-emerald-800 dark:text-emerald-500 mr-1.5">
+            <span className="text-caption uppercase font-sans text-emerald-800 dark:text-emerald-500 mr-1.5">
               Avoided Loss:
             </span>
             <strong>+{formatCurrencyINR(Number(summary.loss_avoided_inr))}</strong>{" "}
-            <span className="text-[10px] opacity-75">({summary.losing_trades_avoided_count}L)</span>
+            <span className="text-caption opacity-75">({summary.losing_trades_avoided_count}L)</span>
           </div>
 
           <div className="px-2.5 py-1 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400">
-            <span className="text-[10px] uppercase font-sans text-rose-800 dark:text-rose-500 mr-1.5">
+            <span className="text-caption uppercase font-sans text-rose-800 dark:text-rose-500 mr-1.5">
               Sacrificed Win:
             </span>
             <strong>-{formatCurrencyINR(Number(summary.profit_sacrificed_inr))}</strong>{" "}
-            <span className="text-[10px] opacity-75">({summary.winning_trades_sacrificed_count}W)</span>
+            <span className="text-caption opacity-75">({summary.winning_trades_sacrificed_count}W)</span>
           </div>
 
           <div
             className={`px-2.5 py-1 rounded border font-bold ${
               isPositiveSavings
-                ? "bg-[#387ed1]/10 text-[#387ed1] border-[#387ed1]/30"
+                ? "bg-brand/10 text-accent border-brand/30"
                 : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
             }`}
           >
-            <span className="text-[10px] uppercase font-sans mr-1.5">Net Edge:</span>
+            <span className="text-caption uppercase font-sans mr-1.5">Net Edge:</span>
             <span>
               {isPositiveSavings ? "+" : ""}
               {formatCurrencyINR(netSavings)}
@@ -96,26 +96,26 @@ export function SkippedTradesTable({ trades, summary }: SkippedTradesTableProps)
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search skipped trades by symbol or reason..."
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#387ed1]"
+            className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded text-ui text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
       )}
 
       {/* Table Content */}
       {trades.length === 0 ? (
-        <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <div className="py-8 text-center text-ui text-slate-500 dark:text-slate-400 space-y-1">
           <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto" />
           <div className="font-semibold text-slate-700 dark:text-slate-300">
             Zero Trade Violations
           </div>
-          <p className="text-[11px]">
+          <p className="text-caption">
             All executed trades adhered fully to the active rule parameters.
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto max-h-72 overflow-y-auto">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="sticky top-0 bg-white dark:bg-[#0c1017] border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 z-10">
+          <table className="w-full text-left text-ui tabular-nums">
+            <thead className="sticky top-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-caption uppercase tracking-wider text-slate-400 z-10">
               <tr>
                 <th className="py-2 pr-3 font-semibold font-sans">Timestamp (IST)</th>
                 <th className="py-2 px-3 font-semibold">Symbol</th>
@@ -141,7 +141,7 @@ export function SkippedTradesTable({ trades, summary }: SkippedTradesTableProps)
                     </td>
                     <td className="py-2 px-3 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-caption font-semibold ${
                           isLossAvoided
                             ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-bold"
                             : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"
@@ -151,7 +151,7 @@ export function SkippedTradesTable({ trades, summary }: SkippedTradesTableProps)
                         {formatCurrencyINR(Math.abs(pnl))} {isLossAvoided ? "(Avoided Loss)" : "(Missed Gain)"}
                       </span>
                     </td>
-                    <td className="py-2 pl-3 text-slate-600 dark:text-slate-300 font-sans text-xs">
+                    <td className="py-2 pl-3 text-slate-600 dark:text-slate-300 font-sans text-ui">
                       {t.reason}
                     </td>
                   </tr>

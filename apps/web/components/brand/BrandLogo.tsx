@@ -94,35 +94,21 @@ export function BrandLogo({
           className="relative flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
           style={{ width: config.markSize, height: config.markSize }}
         >
-          {/* Light Theme Mark */}
-          <Image
-            src="/brand/icon-square-light.png"
-            alt="TradeLens Icon"
-            width={config.markSize}
-            height={config.markSize}
-            className="dark:hidden w-full h-full object-contain"
-            priority
-          />
-          {/* Dark Theme Mark with cyan neon glow */}
-          <Image
-            src="/brand/icon-square-dark.png"
-            alt="TradeLens Icon"
-            width={config.markSize}
-            height={config.markSize}
-            className="hidden dark:block w-full h-full object-contain drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]"
-            priority
-          />
+          <svg viewBox="0 0 40 40" role="img" aria-label="TradeLens Icon" className="w-full h-full text-foreground">
+            <path fill="currentColor" d="M4 29h5v7H4zm9-6h5v13h-5zm9 2h5v11h-5zm9-10h5v21h-5z"/>
+            <path d="M3 23 15 13 22 17 35 4M27 4h8v8" stroke="var(--brand)" strokeWidth="3.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </svg>
         </div>
 
         {withText && (
-          <div className="flex items-baseline">
+          <div className="brand-name flex items-baseline">
             <span
               className={`${config.textSize} font-bold tracking-tight text-slate-900 dark:text-white transition-colors`}
             >
               Trade
             </span>
             <span
-              className={`${config.textSize} font-bold tracking-tight text-[#387ed1] dark:text-[#38bdf8] transition-colors`}
+              className={`${config.textSize} font-bold tracking-tight text-slate-900 dark:text-white transition-colors`}
             >
               Lens
             </span>

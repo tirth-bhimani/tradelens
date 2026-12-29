@@ -42,6 +42,12 @@ def scrub_pii(event: dict[str, Any], _hint: dict[str, Any]) -> dict[str, Any]:
     if "cookies" in request_data:
         request_data["cookies"] = "[REDACTED]"
 
+    for key in ("data", "query_string", "env"):
+        request_data.pop(key, None)
+    if isinstance(request_data.get("url"), str):
+        request_data["url"] = request_data["url"].split("?")[0]
+    event.pop("extra", None)
+    event.pop("breadcrumbs", None)
     # 2. Scrub extra / user data
     user_data = event.get("user", {})
     if isinstance(user_data, dict):
@@ -73,12 +79,14 @@ class SentryMonitor:
                 traces_sample_rate=sample_rate,
                 before_send=scrub_pii,
                 send_default_pii=False,
+                include_local_variables=False,
+                max_request_body_size="never",
             )
             self.is_initialized = True
             logger.info("Sentry monitoring successfully initialized for environment: %s", environment)
             return True
         except Exception as e:
-            logger.warning("Failed to initialize Sentry (%s). Operating in local logging mode.", e)
+            logger.warning("Failed to initialize Sentry (%s). Operating in local logging mode.", type(e).__name__)
             self.is_initialized = False
             return False
 
@@ -96,7 +104,7 @@ class SentryMonitor:
             except Exception:
                 pass
 
-        logger.error("Exception captured: %s (Context: %s)", exc, context)
+        logger.error("Exception captured: %s", type(exc).__name__)
         return "local-mock-event-id"
 
     def add_breadcrumb(self, message: str, category: str = "app", level: str = "info") -> None:

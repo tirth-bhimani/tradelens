@@ -76,8 +76,8 @@ export function BacktestResultView({
       />
 
       {/* Footer Action Ribbon */}
-      <div className="card-luminous flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-[8px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-sm transition-all duration-200">
-        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+      <div className="surface-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-sm transition-all duration-200">
+        <div className="text-ui text-slate-500 dark:text-slate-400 tabular-nums">
           Simulation for <strong className="text-slate-900 dark:text-white">{result.rule_type}</strong> • 100% Deterministic Replay
         </div>
 
@@ -85,7 +85,7 @@ export function BacktestResultView({
           <button
             type="button"
             onClick={onReset}
-            className="kiro-btn-outline !h-9 !px-4 text-xs font-semibold inline-flex items-center space-x-1.5"
+            className="button-outline !h-9 !px-4 text-ui font-semibold inline-flex items-center space-x-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Modify Parameters</span>
@@ -95,7 +95,7 @@ export function BacktestResultView({
             type="button"
             onClick={handleSave}
             disabled={savedSuccess}
-            className="kiro-btn-cta !h-9 !px-4 text-xs font-bold inline-flex items-center space-x-1.5 shadow-[0_0_18px_rgba(43,127,255,0.45)] disabled:opacity-75 transition-all"
+            className="button-primary !h-9 !px-4 text-ui font-bold inline-flex items-center space-x-1.5 shadow-panel disabled:opacity-75 transition-all"
           >
             {savedSuccess ? (
               <>

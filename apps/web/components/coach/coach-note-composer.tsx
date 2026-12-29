@@ -63,11 +63,11 @@ export function CoachNoteComposer({
       {/* Note Composition Box */}
       <form
         onSubmit={handleSubmit}
-        className="card-luminous p-4 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-3"
+        className="surface-panel p-4 rounded-panel border border-slate-200 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-3"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
-            <MessageSquare className="w-3.5 h-3.5 text-[#2b7fff]" />
+          <span className="text-ui tabular-nums uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
+            <MessageSquare className="w-3.5 h-3.5 text-accent" />
             <span>Coaching Feedback for {traderName}</span>
           </span>
 
@@ -75,10 +75,10 @@ export function CoachNoteComposer({
           <button
             type="button"
             onClick={() => setIsPrivate(!isPrivate)}
-            className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-mono transition ${
+            className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-caption tabular-nums transition ${
               isPrivate
                 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                : "bg-blue-500/10 text-[#2b7fff] border border-blue-500/20"
+                : "bg-blue-500/10 text-accent border border-blue-500/20"
             }`}
             title={isPrivate ? "Only coaches can read this note" : "Shared with mentee"}
           >
@@ -92,7 +92,7 @@ export function CoachNoteComposer({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={`Record behavioral observations, discipline recommendations, or lot size guidelines...`}
-          className="w-full text-xs p-3 rounded-[6px] border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#2b7fff] resize-none"
+          className="w-full text-ui p-3 rounded-control border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand resize-none"
         />
 
         {/* Tag Selector & Submit Bar */}
@@ -106,9 +106,9 @@ export function CoachNoteComposer({
                   key={tag}
                   type="button"
                   onClick={() => toggleTag(tag)}
-                  className={`px-2 py-0.5 rounded-[4px] text-[10px] font-mono transition ${
+                  className={`px-2 py-0.5 rounded-small text-caption tabular-nums transition ${
                     isSelected
-                      ? "bg-[#2b7fff] text-white font-bold"
+                      ? "bg-action text-white font-bold"
                       : "bg-slate-200/80 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
@@ -121,7 +121,7 @@ export function CoachNoteComposer({
           <button
             type="submit"
             disabled={!text.trim() || isSubmitting}
-            className="kiro-btn-cta !h-8 !px-3 text-xs font-semibold inline-flex items-center space-x-1.5 disabled:opacity-50"
+            className="button-primary !h-8 !px-3 text-ui font-semibold inline-flex items-center space-x-1.5 disabled:opacity-50"
           >
             <Send className="w-3 h-3" />
             <span>{isSubmitting ? "Saving..." : "Add Note"}</span>
@@ -129,7 +129,7 @@ export function CoachNoteComposer({
         </div>
 
         {successMessage && (
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center space-x-1 pt-1">
+          <div className="text-caption text-emerald-600 dark:text-emerald-400 font-medium flex items-center space-x-1 pt-1">
             <Check className="w-3 h-3" />
             <span>{successMessage}</span>
           </div>
@@ -138,12 +138,12 @@ export function CoachNoteComposer({
 
       {/* Historical Notes Timeline */}
       <div className="space-y-3">
-        <h4 className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+        <h4 className="text-ui tabular-nums uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
           Notes History ({notes.length})
         </h4>
 
         {notes.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-400 font-mono border border-dashed border-slate-200 dark:border-white/[0.08] rounded-[8px]">
+          <div className="py-6 text-center text-ui text-slate-400 tabular-nums border border-dashed border-slate-200 dark:border-white/[0.08] rounded-panel">
             No coaching notes recorded yet. Add the first observation above.
           </div>
         ) : (
@@ -151,15 +151,15 @@ export function CoachNoteComposer({
             {notes.map((n) => (
               <div
                 key={n.id}
-                className="p-3.5 rounded-[8px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#090e1a] shadow-2xs space-y-2"
+                className="p-3.5 rounded-panel border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-slate-900 shadow-2xs space-y-2"
               >
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-caption">
                   <div className="flex items-center space-x-2">
                     <span className="font-bold text-slate-900 dark:text-white">
                       {n.author_name || "Assigned Coach"}
                     </span>
                     <span className="text-slate-400">•</span>
-                    <span className="text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                       {new Date(n.created_at).toLocaleDateString("en-IN", {
                         month: "short",
                         day: "numeric",
@@ -170,10 +170,10 @@ export function CoachNoteComposer({
                   </div>
 
                   <span
-                    className={`inline-flex items-center space-x-1 px-1.5 py-0.2 rounded text-[9px] font-mono ${
+                    className={`inline-flex items-center space-x-1 px-1.5 py-0.2 rounded text-caption tabular-nums ${
                       n.is_private_to_coach
                         ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                        : "bg-blue-500/10 text-[#2b7fff] border border-blue-500/20"
+                        : "bg-blue-500/10 text-accent border border-blue-500/20"
                     }`}
                   >
                     {n.is_private_to_coach ? <Lock className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
@@ -181,7 +181,7 @@ export function CoachNoteComposer({
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+                <p className="text-ui text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
                   {n.note}
                 </p>
 
@@ -190,7 +190,7 @@ export function CoachNoteComposer({
                     {n.tags.map((t) => (
                       <span
                         key={t}
-                        className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 text-[10px] font-mono"
+                        className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 text-caption tabular-nums"
                       >
                         #{t}
                       </span>

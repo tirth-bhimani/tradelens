@@ -19,7 +19,7 @@ export function SampleSizeWarning({
   return (
     <div
       data-testid="sample-size-warning"
-      className={`inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium ${className}`}
+      className={`inline-flex items-center gap-1.5 text-caption text-slate-500 dark:text-slate-400 font-medium ${className}`}
     >
       <Info className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
       <span>

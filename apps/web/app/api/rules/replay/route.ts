@@ -1,33 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { simulateRuleReplay } from "@/lib/rules/replay-engine";
+import { ruleRequest, bodyError } from "@/lib/security/request";
+import { validRule } from "@/lib/security/validation";
 
-export async function POST(req: NextRequest) {
+
+export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const rule = body?.rule;
-    const trades = body?.trades;
-    const startingCapital = body?.starting_capital ? Number(body.starting_capital) : 100000;
-
-    if (!rule) {
-      return NextResponse.json(
-        { error: "Rule definition is required" },
-        { status: 400 }
-      );
-    }
-
-    if (!trades || !Array.isArray(trades) || trades.length === 0) {
-      return NextResponse.json(
-        { error: "No tradebook data provided. Please import your trades before running backtest simulations." },
-        { status: 400 }
-      );
-    }
-
-    const result = simulateRuleReplay(rule, trades, startingCapital);
-    return NextResponse.json(result);
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Failed to execute rule replay backtest" },
-      { status: 500 }
-    );
+    const input = await ruleRequest(req, 4 * 1024 * 1024, "replay");
+    if (input instanceof Response) return input;
+    const { trades, rule } = input.body;
+    if (!validRule(rule) || !Array.isArray(trades) || !trades.length || trades.length > 10000 ||
+        trades.some(t => typeof t?.symbol !== "string" || t.symbol.length > 100 ||
+          !Number.isFinite(Date.parse(t.entryTime ?? t.entry_time)) ||
+          !Number.isFinite(Date.parse(t.exitTime ?? t.exit_time)) ||
+          !Number.isFinite(Number(t.netPnl ?? t.net_pnl)))) throw new SyntaxError();
+    return NextResponse.json(simulateRuleReplay(rule, trades, input.capital));
+  } catch (error) {
+    return bodyError(error);
   }
 }

@@ -28,11 +28,11 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
     <div className="space-y-4">
       {/* Table Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div role="group" aria-label="Symbol reconciliation status filters" className="inline-flex p-1 rounded-[6px] bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+        <div role="group" aria-label="Symbol reconciliation status filters" className="inline-flex p-1 rounded-control bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-ui">
           <button
             type="button"
             onClick={() => setFilter("ALL")}
-            className={`px-3 py-1.5 rounded-[4px] font-semibold transition ${
+            className={`px-3 py-1.5 rounded-small font-semibold transition ${
               filter === "ALL"
                 ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -43,7 +43,7 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
           <button
             type="button"
             onClick={() => setFilter("DISCREPANCY")}
-            className={`px-3 py-1.5 rounded-[4px] font-semibold transition flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-small font-semibold transition flex items-center gap-1.5 ${
               filter === "DISCREPANCY"
                 ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -55,7 +55,7 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
           <button
             type="button"
             onClick={() => setFilter("MATCHED")}
-            className={`px-3 py-1.5 rounded-[4px] font-semibold transition flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-small font-semibold transition flex items-center gap-1.5 ${
               filter === "MATCHED"
                 ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -73,16 +73,16 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
             placeholder="Search scrip (e.g. RELIANCE)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#387ed1]"
+            className="w-full sm:w-64 px-3 py-1.5 text-ui rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand"
           />
         </div>
       </div>
 
       {/* Scrip Comparison Table */}
-      <div className="overflow-x-auto rounded-[6px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f]">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto rounded-control border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <table className="w-full text-left text-ui">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 text-caption font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-4">Symbol</th>
               <th className="py-3 px-3">Status</th>
               <th className="py-3 px-3 text-right">App Gross</th>
@@ -109,7 +109,7 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
                 return (
                   <tr
                     key={item.symbol}
-                    className="hover:bg-sky-50/60 dark:hover:bg-[#121c2e] transition-colors cursor-default border-b border-slate-100 dark:border-slate-800/60 last:border-0"
+                    className="hover:bg-sky-50/60 dark:hover:bg-slate-800 transition-colors cursor-default border-b border-slate-100 dark:border-slate-800/60 last:border-0"
                   >
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
@@ -119,24 +119,24 @@ export function ReconciliationTable({ symbols }: ReconciliationTableProps) {
                         )}
                       </div>
                       {item.explanation && (
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 max-w-xs truncate pt-0.5">
+                        <p className="text-caption text-slate-500 dark:text-slate-400 max-w-xs truncate pt-0.5">
                           {item.explanation}
                         </p>
                       )}
                     </td>
                     <td className="py-3 px-3">
                       {isMatched ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-small bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-ui font-medium border border-emerald-500/20">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           <span>Matched</span>
                         </span>
                       ) : isMissing ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium border border-slate-200 dark:border-slate-700">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-small bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-ui font-medium border border-slate-200 dark:border-slate-700">
                           <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                           <span>Missing</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium border border-slate-200 dark:border-slate-700">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-small bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-ui font-medium border border-slate-200 dark:border-slate-700">
                           <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
                           <span>Variance</span>
                         </span>

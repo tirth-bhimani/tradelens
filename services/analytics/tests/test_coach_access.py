@@ -14,20 +14,19 @@ import psycopg
 from psycopg.rows import dict_row
 import pytest
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/tradelens")
+DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
 
 @pytest.fixture
 def db_conn() -> Generator[psycopg.Connection, None, None]:
-    """Database connection fixture. Skips tests if database is unreachable."""
-    try:
-        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=2)
-    except Exception as exc:
-        pytest.skip(f"Database at {DATABASE_URL} is unreachable ({exc}). Skipping DB integration tests.")
-    try:
-        yield conn
-    finally:
-        conn.close()
+    """Only run integration checks on an explicitly selected test database."""
+    if not DATABASE_URL:
+        pytest.skip("TEST_DATABASE_URL is unset")
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=5) as conn:
+        try:
+            yield conn
+        finally:
+            conn.rollback()
 
 
 def test_coach_tables_exist(db_conn: psycopg.Connection) -> None:

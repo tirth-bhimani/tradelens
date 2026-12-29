@@ -1,138 +1,92 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
-  getCoachRosterAction,
-  getCohortStatsAction,
-  getTraderDrillDownAction,
-  addCoachNoteAction,
-  assignCoachRuleAction,
+  getCoachRosterAction, getCohortStatsAction, getTraderDrillDownAction, addCoachNoteAction,
+  assignCoachRuleAction, acceptCoachConsentAction, revokeCoachConsentAction, validateInviteTokenAction,
 } from "@/lib/coach/coach-actions";
+import { requireUser } from "@/lib/supabase/server";
 
-describe("Task 25: Coach Cohort Dashboard & Intervention Engine", () => {
-  describe("1. Cohort Aggregate Statistics", () => {
-    it("computes accurate cohort metrics across active students", async () => {
-      const { stats, error } = await getCohortStatsAction();
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ requireUser: vi.fn() }));
+const rpc = vi.fn();
+const id = crypto.randomUUID();
+const coach = crypto.randomUUID();
+const note = { id: "note", coach_id: coach, trader_id: id, note: "private" };
+const table = {
+  select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+  insert: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: note }),
+  order: vi.fn().mockResolvedValue({ data: [note] }),
+};
 
-      expect(error).toBeNull();
-      expect(stats).toBeDefined();
-      expect(stats.total_students).toBeGreaterThanOrEqual(3);
-      expect(stats.active_students).toBeGreaterThanOrEqual(2);
-      expect(stats.cohort_win_rate).toBeGreaterThan(0);
-      expect(typeof stats.cohort_net_pnl).toBe("number");
-      expect(stats.cohort_adherence_avg).toBeGreaterThanOrEqual(0);
-      expect(typeof stats.top_behavioral_leak).toBe("string");
-      expect(stats.top_behavioral_leak.length).toBeGreaterThan(0);
-    });
+beforeEach(() => {
+  rpc.mockReset();
+  vi.mocked(requireUser).mockResolvedValue({ user: { id: coach }, supabase: { rpc, from: () => table } } as any);
+});
 
-    it("evaluates traffic-light risk distribution correctly", async () => {
-      const { stats } = await getCohortStatsAction();
-
-      expect(stats.risk_distribution).toBeDefined();
-      expect(stats.risk_distribution.green).toBeGreaterThanOrEqual(1);
-      expect(stats.risk_distribution.yellow).toBeGreaterThanOrEqual(1);
-      expect(stats.risk_distribution.red).toBeGreaterThanOrEqual(1);
-      expect(stats.risk_distribution.revoked).toBeGreaterThanOrEqual(1);
-    });
+describe("Coach data boundaries", () => {
+  it("calculates cohort metrics only from active connections", async () => {
+    rpc.mockResolvedValue({ data: [
+      { total_trades: 10, net_pnl: 500, win_rate: 50, status: "active" },
+      { total_trades: 10, net_pnl: 900, win_rate: 40, status: "revoked" },
+    ] });
+    const { stats } = await getCohortStatsAction();
+    expect(stats.cohort_net_pnl).toBe(500);
+    expect(stats.cohort_win_rate).toBe(50);
+    expect(stats.risk_distribution.revoked).toBe(1);
   });
 
-  describe("2. Read-Only Mentee Analytics Drill-Down", () => {
-    it("returns deep read-only analytics for an active mentee", async () => {
-      const { data, error } = await getTraderDrillDownAction("trader-101");
-
-      expect(error).toBeFalsy();
-      expect(data).toBeDefined();
-      expect(data?.trader_name).toBe("Aakash Sharma");
-      expect(data?.status).toBe("active");
-      expect(data?.metrics.win_rate).toBe(61.9);
-      expect(data?.metrics.net_pnl).toBe(34500);
-      expect(data?.equity_curve.length).toBeGreaterThan(0);
-      expect(data?.recent_trades.length).toBeGreaterThan(0);
-    });
-
-    it("returns tilt cascade autopsy history for a high-risk mentee", async () => {
-      const { data, error } = await getTraderDrillDownAction("trader-102");
-
-      expect(error).toBeFalsy();
-      expect(data).toBeDefined();
-      expect(data?.trader_name).toBe("Rohan Kulkarni");
-      expect(data?.metrics.max_drawdown_pct).toBeGreaterThan(15);
-      expect(data?.tilt_cascades.length).toBeGreaterThan(0);
-      expect(data?.tilt_cascades[0].severity).toBe("severe");
-      expect(data?.tilt_cascades[0].loss_spiral_inr).toBeGreaterThan(5000);
-    });
-
-    it("strictly blocks analytics drill-down if trader consent is revoked", async () => {
-      const { data, error } = await getTraderDrillDownAction("trader-104");
-
-      expect(data).toBeUndefined();
-      expect(error).toContain("revoked");
-    });
+  it("reads only authorized trade history and current coach notes", async () => {
+    rpc.mockResolvedValue({ data: { capital: 1000, trades: [
+      { net_pnl: -200, exit_time: "2026-01-02" }, { net_pnl: 500, exit_time: "2026-01-03" },
+    ] } });
+    const { data } = await getTraderDrillDownAction(id);
+    expect(data?.metrics.max_drawdown_pct).toBe(20);
+    expect(data?.metrics.net_pnl).toBe(300);
+    expect(data?.notes).toEqual([note]);
+    expect(table.eq).toHaveBeenCalledWith("coach_id", coach);
+    expect(table.eq).toHaveBeenCalledWith("trader_id", id);
+    rpc.mockResolvedValue({ data: null });
+    expect((await getTraderDrillDownAction(id)).data).toBeUndefined();
   });
 
-  describe("3. Private Coaching Notes", () => {
-    it("records a private feedback note with tags", async () => {
-      const res = await addCoachNoteAction({
-        traderId: "trader-102",
-        note: "Discussed sizing adjustments on BankNifty weekly expiry. Agreed to hard stop at 2 lots.",
-        tags: ["sizing", "discipline"],
-        isPrivate: true,
-      });
-
-      expect(res.success).toBe(true);
-      expect(res.note).toBeDefined();
-      expect(res.note?.trader_id).toBe("trader-102");
-      expect(res.note?.is_private_to_coach).toBe(true);
-      expect(res.note?.tags).toContain("sizing");
-
-      // Verify the note appears in the trader's drilldown
-      const drillDown = await getTraderDrillDownAction("trader-102");
-      const found = drillDown.data?.notes.some((n) => n.id === res.note?.id);
-      expect(found).toBe(true);
-    });
-
-    it("rejects empty coaching notes with validation error", async () => {
-      const res = await addCoachNoteAction({
-        traderId: "trader-101",
-        note: "   ",
-      });
-
-      expect(res.success).toBe(false);
-      expect(res.error).toBe("Note content cannot be empty.");
-    });
+  it("does not return a sample roster on auth failure", async () => {
+    vi.mocked(requireUser).mockRejectedValueOnce(new Error("private"));
+    expect((await getCoachRosterAction()).roster).toEqual([]);
   });
 
-  describe("4. Direct Rulebook Rule Assignment", () => {
-    it("assigns a risk guardrail rule to student rulebook", async () => {
-      const res = await assignCoachRuleAction({
-        traderId: "trader-102",
-        ruleName: "Max Daily Loss Limit: ₹8,000",
-        ruleType: "max_daily_loss",
-        rulePayload: { max_loss_inr: 8000 },
-        naturalLanguageText: "Halt all executions when daily loss hits ₹8,000.",
-        actionMode: "restrict",
-      });
+  it("requires a successful single-use RPC for consent", async () => {
+    rpc.mockResolvedValueOnce({ data: { invite_token: id } }).mockResolvedValueOnce({ data: { coachName: "Alex" } });
+    expect((await validateInviteTokenAction(id)).invitation?.invite_token).toBe(id);
+    expect((await acceptCoachConsentAction(id)).success).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("accept_coach_invite", { token: id });
+    rpc.mockResolvedValue({ error: { message: "expired" } });
+    expect((await acceptCoachConsentAction(id)).success).toBe(false);
+  });
 
-      expect(res.success).toBe(true);
-      expect(res.ruleId).toBeDefined();
+  it("requires the database to confirm revocation", async () => {
+    rpc.mockResolvedValueOnce({ data: false }).mockResolvedValueOnce({ data: true });
+    expect((await revokeCoachConsentAction(id)).success).toBe(false);
+    expect((await revokeCoachConsentAction(id)).success).toBe(true);
+  });
 
-      // Verify the assigned rule appears in the student's rule list
-      const drillDown = await getTraderDrillDownAction("trader-102");
-      const assigned = drillDown.data?.rules.some(
-        (r) => r.name === "Max Daily Loss Limit: ₹8,000"
-      );
-      expect(assigned).toBe(true);
-    });
+  it("defaults notes to private", async () => {
+    expect((await addCoachNoteAction({ traderId: id, note: "private" })).success).toBe(true);
+    expect(table.insert).toHaveBeenCalledWith(expect.objectContaining({ coach_id: coach, is_private_to_coach: true }));
+  });
 
-    it("rejects rule assignment if rule name or type is missing", async () => {
-      const res = await assignCoachRuleAction({
-        traderId: "trader-101",
-        ruleName: "",
-        ruleType: "",
-        rulePayload: {},
-        naturalLanguageText: "",
-      });
+  it("never retains a note when the database denies a write", async () => {
+    table.single.mockResolvedValueOnce({ error: { message: "denied" } });
+    expect((await addCoachNoteAction({ traderId: id, note: "private" })).success).toBe(false);
+  });
 
-      expect(res.success).toBe(false);
-      expect(res.error).toBe("Rule name and type are required.");
-    });
+  it("rejects empty coaching notes", async () => {
+    expect((await addCoachNoteAction({ traderId: id, note: " " })).success).toBe(false);
+  });
+
+  it("requires database approval for rule suggestions", async () => {
+    const input = { traderId: id, ruleName: "Limit", ruleType: "DAILY_LOSS_LIMIT", rulePayload: {}, naturalLanguageText: "Limit" };
+    rpc.mockResolvedValueOnce({ data: id }).mockResolvedValueOnce({ error: {} });
+    expect((await assignCoachRuleAction(input)).ruleId).toBe(id);
+    expect((await assignCoachRuleAction(input)).success).toBe(false);
+    expect((await assignCoachRuleAction({ ...input, ruleName: "" })).success).toBe(false);
   });
 });

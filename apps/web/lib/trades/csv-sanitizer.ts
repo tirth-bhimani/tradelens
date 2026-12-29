@@ -30,6 +30,7 @@ export function validateCsvFileMeta(file: { name: string; size: number; type?: s
     return { valid: false, error: "No file was provided." };
   }
 
+  if (file.type && !ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) return { valid: false, error: "Invalid CSV media type." };
   const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
   if (!ALLOWED_EXTENSIONS.includes(extension)) {
     return {

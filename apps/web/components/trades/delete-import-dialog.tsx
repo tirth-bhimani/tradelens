@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Trash2, X, RefreshCw } from "lucide-react";
@@ -20,11 +22,8 @@ export function DeleteImportDialog({
   fileName,
   isDeleting,
 }: DeleteImportDialogProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -59,17 +58,17 @@ export function DeleteImportDialog({
           exit={{ opacity: 0, scale: 0.96, y: 10 }}
           role="alertdialog"
           aria-modal="true"
-          className="relative w-full max-w-md bg-white dark:bg-[#0f172a] rounded-[8px] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 z-10 space-y-4 my-auto"
+          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-panel border border-slate-200 dark:border-slate-800 shadow-elevated p-6 z-10 space-y-4 my-auto"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-[6px] bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-control bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center shrink-0">
               <Trash2 className="w-5 h-5" />
             </div>
             <button
               type="button"
               disabled={isDeleting}
               onClick={onClose}
-              className="p-1 rounded-[4px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+              className="p-1 rounded-small text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
               title="Cancel"
             >
               <X className="w-4 h-4" />
@@ -80,10 +79,10 @@ export function DeleteImportDialog({
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Delete Import Run?
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-ui text-slate-600 dark:text-slate-300 leading-relaxed">
               Are you sure you want to delete <strong className="text-slate-900 dark:text-white font-semibold">{fileName}</strong>?
             </p>
-            <div className="p-3 rounded-[4px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-300 flex items-start space-x-2 mt-2">
+            <div className="p-3 rounded-small bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-caption text-amber-900 dark:text-amber-300 flex items-start space-x-2 mt-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 This will permanently delete the uploaded CSV file from storage and cascade-remove all associated fills and paired trades.
@@ -96,7 +95,7 @@ export function DeleteImportDialog({
               type="button"
               disabled={isDeleting}
               onClick={onClose}
-              className="btn-zerodha-secondary text-xs py-2 px-3.5"
+              className="button-outline text-ui py-2 px-3.5"
             >
               Cancel
             </button>
@@ -104,7 +103,7 @@ export function DeleteImportDialog({
               type="button"
               disabled={isDeleting}
               onClick={onConfirm}
-              className="px-3.5 py-2 rounded-[4px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center space-x-1.5 transition disabled:opacity-50"
+              className="px-3.5 py-2 rounded-small bg-rose-600 hover:bg-rose-700 text-white text-ui font-semibold flex items-center space-x-1.5 transition disabled:opacity-50"
             >
               {isDeleting ? (
                 <>

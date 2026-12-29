@@ -98,10 +98,10 @@ export function SummaryMetricsGrid({
   return (
     <div className="space-y-3">
       {/* Header ribbon with subtle indicator and compact toggle */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+          <h2 className="text-ui font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Summary Performance Metrics
           </h2>
         </div>
@@ -109,19 +109,19 @@ export function SummaryMetricsGrid({
           <button
             type="button"
             onClick={() => setCompact(!compact)}
-            className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors"
+            className="px-3 py-1.5 rounded-full text-caption tabular-nums bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors"
           >
             Format: {compact ? "Compact (L/Cr)" : "Full (₹)"}
           </button>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">•</span>
-          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <span className="text-caption text-slate-400 dark:text-slate-500">•</span>
+          <span className="text-caption tabular-nums text-slate-500 dark:text-slate-400">
             {totalTrades} closed trades
           </span>
         </div>
       </div>
 
       {/* 6-Card Responsive Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="summary-grid grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 min-[1550px]:grid-cols-6 gap-4">
         {/* Card 1: Realized Net P&L */}
         <MetricCard
           dataTestId="card-net-pnl"

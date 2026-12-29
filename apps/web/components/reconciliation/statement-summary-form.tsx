@@ -22,23 +22,19 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
   const [formData, setFormData] = useState<StatementFormData>(initialData);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  useEffect(() => {
-    setFormData(initialData);
-  }, [initialData]);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
   };
 
   return (
-    <div className="card-zerodha-glass p-5 space-y-4">
+    <div className="surface-panel p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2.5">
           <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Broker Statement Parameters</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-caption text-slate-500 dark:text-slate-400">
               Active Broker: <span className="font-semibold text-slate-800 dark:text-slate-200">{formData.brokerName}</span> • Tolerance: ±₹{formData.tolerance.toFixed(2)}
             </p>
           </div>
@@ -48,7 +44,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
           <button
             type="button"
             onClick={onLoadSample}
-            className="btn-zerodha-secondary text-xs py-1.5 px-3 flex items-center space-x-1.5"
+            className="button-outline text-ui py-1.5 px-3 flex items-center space-x-1.5"
             title="Load sample Zerodha contract note figures"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -57,7 +53,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="btn-zerodha-secondary text-xs py-1.5 px-3 flex items-center space-x-1.5"
+            className="button-outline text-ui py-1.5 px-3 flex items-center space-x-1.5"
           >
             <Sliders className="w-3.5 h-3.5" />
             <span>{isExpanded ? "Hide Settings" : "Edit Statement Figures"}</span>
@@ -66,7 +62,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
       </div>
 
       {isExpanded && (
-        <form onSubmit={handleSubmit} className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4 text-xs animate-in fade-in duration-200">
+        <form onSubmit={handleSubmit} className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4 text-ui animate-in fade-in duration-200">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -75,7 +71,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
               <select
                 value={formData.brokerName}
                 onChange={(e) => setFormData({ ...formData, brokerName: e.target.value })}
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
               >
                 <option value="ZERODHA">Zerodha (Console / Kite)</option>
                 <option value="GROWW">Groww Reports</option>
@@ -94,7 +90,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
                 value={formData.statementPeriod}
                 onChange={(e) => setFormData({ ...formData, statementPeriod: e.target.value })}
                 placeholder="FY 2024-25"
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
               >
               </input>
             </div>
@@ -110,7 +106,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
                 max="50.00"
                 value={formData.tolerance}
                 onChange={(e) => setFormData({ ...formData, tolerance: parseFloat(e.target.value) || 1.00 })}
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
               >
               </input>
             </div>
@@ -133,7 +129,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
                     totalNetPnl: gross - formData.totalCharges,
                   });
                 }}
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
               >
               </input>
             </div>
@@ -154,7 +150,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
                     totalNetPnl: formData.totalGrossPnl - chg,
                   });
                 }}
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
               >
               </input>
             </div>
@@ -168,7 +164,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
                 step="0.01"
                 value={formData.totalNetPnl}
                 onChange={(e) => setFormData({ ...formData, totalNetPnl: parseFloat(e.target.value) || 0 })}
-                className="w-full px-3 py-2 rounded-[4px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full px-3 py-2 rounded-small bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
               >
               </input>
             </div>
@@ -177,7 +173,7 @@ export function StatementSummaryForm({ initialData, onSubmit, onLoadSample }: St
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              className="btn-zerodha-primary text-xs py-2 px-4 flex items-center space-x-1.5"
+              className="button-primary text-ui py-2 px-4 flex items-center space-x-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Apply Parameters & Re-Run Audit</span>

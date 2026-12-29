@@ -114,7 +114,7 @@ export function evaluateClientAdherence(
 
       // 3. DAILY_LOSS_CUTOFF / DAILY_LOSS_LIMIT
       else if (rule.rule_type === "DAILY_LOSS_CUTOFF" || rule.rule_type === "DAILY_LOSS_LIMIT") {
-        const maxLoss = Math.abs(Number(payload.max_loss || payload.max_daily_loss_inr || 5000));
+        const maxLoss = Math.abs(Number(payload.max_loss_inr || payload.max_loss || payload.max_daily_loss_inr || 5000));
         if (dailyCumPnl <= -maxLoss) {
           violated = true;
           violationCode = "DAILY_LOSS_CUTOFF_BREACHED";

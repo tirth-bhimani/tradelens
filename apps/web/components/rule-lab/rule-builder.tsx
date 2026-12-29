@@ -35,11 +35,17 @@ export function RuleBuilder({
   initialParams,
 }: RuleBuilderProps) {
   const [activeTab, setActiveTab] = useState<"catalog" | "ai">("catalog");
-  const [selectedRuleType, setSelectedRuleType] = useState<RuleType>("COOL_OFF_AFTER_LOSS");
-
-  // Rule Form State initialized from first catalog rule
-  const [rulePayload, setRulePayload] = useState<Record<string, any>>({
-    ...CATALOG_RULE_DEFINITIONS[0].defaultPayload,
+  const template = CATALOG_RULE_DEFINITIONS.find(r => r.type === initialRuleType) || CATALOG_RULE_DEFINITIONS[0];
+  const [selectedRuleType, setSelectedRuleType] = useState<RuleType>(template.type);
+  const [rulePayload, setRulePayload] = useState<Record<string, any>>(() => {
+    const payload = { ...template.defaultPayload };
+    for (const [key, value] of Object.entries(initialParams ?? {})) {
+      if (!Object.hasOwn(payload, key) || key === "rule_type") continue;
+      if (typeof payload[key] === "number" && Number.isFinite(Number(value))) payload[key] = Number(value);
+      if (typeof payload[key] === "boolean") payload[key] = value === "true";
+      if (typeof payload[key] === "string" && value.length <= 80) payload[key] = value;
+    }
+    return payload;
   });
 
   // AI Prompt State
@@ -51,31 +57,6 @@ export function RuleBuilder({
     success?: boolean;
     message?: string;
   } | null>(null);
-
-  // Sync when initialRuleType or initialParams change (e.g. from ?prefillRule=...)
-  useEffect(() => {
-    if (initialRuleType) {
-      const match = CATALOG_RULE_DEFINITIONS.find((r) => r.type === initialRuleType);
-      if (match) {
-        setSelectedRuleType(match.type);
-        const merged = { ...match.defaultPayload };
-        if (initialParams) {
-          Object.entries(initialParams).forEach(([k, v]) => {
-            if (!isNaN(Number(v))) {
-              merged[k] = Number(v);
-            } else if (v === "true") {
-              merged[k] = true;
-            } else if (v === "false") {
-              merged[k] = false;
-            } else {
-              merged[k] = v;
-            }
-          });
-        }
-        setRulePayload(merged);
-      }
-    }
-  }, [initialRuleType, initialParams]);
 
   // Handle changing selected rule template
   const handleSelectRuleType = (type: RuleType) => {
@@ -129,7 +110,7 @@ export function RuleBuilder({
   return (
     <div
       data-testid="rule-builder-container"
-      className="p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-[6px] space-y-5 bg-white dark:bg-[#090e1a] shadow-sm transition-all duration-200"
+      className="p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-control space-y-5 bg-white dark:bg-slate-900 shadow-sm transition-all duration-200"
     >
       {/* Tab Navigation Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
@@ -137,7 +118,7 @@ export function RuleBuilder({
           <button
             type="button"
             onClick={() => setActiveTab("catalog")}
-            className={`px-3 py-1.5 rounded-[5px] text-xs font-semibold flex items-center space-x-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-small text-ui font-semibold flex items-center space-x-1.5 transition-all ${
               activeTab === "catalog"
                 ? "bg-slate-900 text-white dark:bg-white/[0.1] dark:text-white dark:border dark:border-white/[0.12] shadow-sm"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04]"
@@ -150,7 +131,7 @@ export function RuleBuilder({
           <button
             type="button"
             onClick={() => setActiveTab("ai")}
-            className={`px-3 py-1.5 rounded-[5px] text-xs font-semibold flex items-center space-x-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-small text-ui font-semibold flex items-center space-x-1.5 transition-all ${
               activeTab === "ai"
                 ? "bg-slate-900 text-white dark:bg-white/[0.1] dark:text-white dark:border dark:border-white/[0.12] shadow-sm"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04]"
@@ -161,7 +142,7 @@ export function RuleBuilder({
           </button>
         </div>
 
-        <div className="text-right text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+        <div className="text-right text-caption text-slate-500 dark:text-slate-400 tabular-nums">
           9 Fixed Institutional Rules • V1 Supported
         </div>
       </div>
@@ -171,7 +152,7 @@ export function RuleBuilder({
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1.5 col-span-1 md:col-span-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-ui font-semibold text-slate-700 dark:text-slate-300">
                 Guardrail Rule Template
               </label>
               <div className="relative">
@@ -179,7 +160,7 @@ export function RuleBuilder({
                   value={selectedRuleType}
                   onChange={(e) => handleSelectRuleType(e.target.value as RuleType)}
                   aria-label="Guardrail Rule Template"
-                  className="w-full appearance-none px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[4px] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#387ed1] pr-8"
+                  className="w-full appearance-none px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-small text-ui text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand pr-8"
                 >
                   {CATALOG_RULE_DEFINITIONS.map((def) => (
                     <option key={def.type} value={def.type}>
@@ -189,21 +170,21 @@ export function RuleBuilder({
                 </select>
                 <ChevronDown className="w-4 h-4 absolute right-2.5 top-2.5 pointer-events-none text-slate-400" />
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
+              <p className="text-caption text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
                 {currentDefinition.description}
               </p>
             </div>
 
             {/* Dynamic Parameter Sliders & Inputs */}
-            <div className="col-span-1 md:col-span-2 p-4 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/80 rounded-[4px] space-y-4">
+            <div className="col-span-1 md:col-span-2 p-4 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/80 rounded-small space-y-4">
               {selectedRuleType === "COOL_OFF_AFTER_LOSS" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-ui">
                       <span className="font-medium text-slate-700 dark:text-slate-300">
                         Cooldown Pause Duration
                       </span>
-                      <span className="font-mono font-semibold text-[#387ed1]">
+                      <span className="tabular-nums font-semibold text-accent">
                         {rulePayload.cooldown_minutes ?? 15} mins
                       </span>
                     </div>
@@ -214,12 +195,12 @@ export function RuleBuilder({
                       step={5}
                       value={rulePayload.cooldown_minutes ?? 15}
                       onChange={(e) => updateParam("cooldown_minutes", Number(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#387ed1]"
+                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Trigger Loss Amount (Optional ₹)
                     </label>
                     <input
@@ -232,7 +213,7 @@ export function RuleBuilder({
                           e.target.value ? Number(e.target.value) : null
                         )
                       }
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -241,11 +222,11 @@ export function RuleBuilder({
               {selectedRuleType === "MAX_CONSECUTIVE_LOSSES" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-ui">
                       <span className="font-medium text-slate-700 dark:text-slate-300">
                         Loss Streak Threshold
                       </span>
-                      <span className="font-mono font-semibold text-[#387ed1]">
+                      <span className="tabular-nums font-semibold text-accent">
                         {rulePayload.consecutive_losses ?? 3} losses
                       </span>
                     </div>
@@ -256,18 +237,18 @@ export function RuleBuilder({
                       step={1}
                       value={rulePayload.consecutive_losses ?? 3}
                       onChange={(e) => updateParam("consecutive_losses", Number(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#387ed1]"
+                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Circuit Breaker Action
                     </label>
                     <select
                       value={rulePayload.action ?? "HALT_FOR_DAY"}
                       onChange={(e) => updateParam("action", e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white"
                     >
                       <option value="HALT_FOR_DAY">Halt for the Day</option>
                       <option value="MANDATORY_COOLDOWN">Mandatory Cooldown (30m)</option>
@@ -279,7 +260,7 @@ export function RuleBuilder({
               {selectedRuleType === "DAILY_LOSS_LIMIT" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Max Daily Realized Loss (₹)
                     </label>
                     <input
@@ -288,19 +269,19 @@ export function RuleBuilder({
                       min={500}
                       value={rulePayload.max_loss_inr ?? 5000}
                       onChange={(e) => updateParam("max_loss_inr", Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white tabular-nums"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Action on Breach
                     </label>
                     <input
                       type="text"
                       disabled
                       value="HALT_FOR_DAY (Hard Stop)"
-                      className="w-full px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                      className="w-full px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-500 dark:text-slate-400 cursor-not-allowed"
                     />
                   </div>
                 </div>
@@ -309,11 +290,11 @@ export function RuleBuilder({
               {selectedRuleType === "MAX_DAILY_TRADES_LIMIT" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-ui">
                       <span className="font-medium text-slate-700 dark:text-slate-300">
                         Maximum Permitted Trades
                       </span>
-                      <span className="font-mono font-semibold text-[#387ed1]">
+                      <span className="tabular-nums font-semibold text-accent">
                         {rulePayload.max_trades ?? 5} trades
                       </span>
                     </div>
@@ -324,11 +305,11 @@ export function RuleBuilder({
                       step={1}
                       value={rulePayload.max_trades ?? 5}
                       onChange={(e) => updateParam("max_trades", Number(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#387ed1]"
+                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand"
                     />
                   </div>
 
-                  <div className="text-xs text-slate-500 dark:text-slate-400 self-center">
+                  <div className="text-ui text-slate-500 dark:text-slate-400 self-center">
                     Once trade count reaches {rulePayload.max_trades ?? 5}, any further entry attempts on the same calendar day are simulated as skipped.
                   </div>
                 </div>
@@ -337,26 +318,26 @@ export function RuleBuilder({
               {selectedRuleType === "TIME_OF_DAY_CUTOFF" && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-caption font-medium text-slate-700 dark:text-slate-300">
                       Allowed Start Time
                     </label>
                     <input
                       type="time"
                       value={rulePayload.allowed_start_time ?? "09:30"}
                       onChange={(e) => updateParam("allowed_start_time", e.target.value)}
-                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui tabular-nums text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-caption font-medium text-slate-700 dark:text-slate-300">
                       Allowed Cutoff Time
                     </label>
                     <input
                       type="time"
                       value={rulePayload.allowed_end_time ?? "15:00"}
                       onChange={(e) => updateParam("allowed_end_time", e.target.value)}
-                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui tabular-nums text-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -366,9 +347,9 @@ export function RuleBuilder({
                       id="lunchBreak"
                       checked={rulePayload.restricted_lunch_break ?? true}
                       onChange={(e) => updateParam("restricted_lunch_break", e.target.checked)}
-                      className="rounded border-slate-300 text-[#387ed1] focus:ring-[#387ed1]"
+                      className="rounded border-slate-300 text-accent focus:ring-brand"
                     />
-                    <label htmlFor="lunchBreak" className="text-xs text-slate-700 dark:text-slate-300">
+                    <label htmlFor="lunchBreak" className="text-ui text-slate-700 dark:text-slate-300">
                       Avoid Lunch Chop (11:30 - 13:00)
                     </label>
                   </div>
@@ -378,7 +359,7 @@ export function RuleBuilder({
               {selectedRuleType === "MAX_POSITION_SIZE" && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-caption font-medium text-slate-700 dark:text-slate-300">
                       Max Share Quantity
                     </label>
                     <input
@@ -386,12 +367,12 @@ export function RuleBuilder({
                       placeholder="e.g. 100"
                       value={rulePayload.max_quantity ?? 100}
                       onChange={(e) => updateParam("max_quantity", Number(e.target.value))}
-                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui tabular-nums text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-caption font-medium text-slate-700 dark:text-slate-300">
                       Max Capital Per Trade (₹)
                     </label>
                     <input
@@ -399,18 +380,18 @@ export function RuleBuilder({
                       placeholder="e.g. 50000"
                       value={rulePayload.max_capital_per_trade_inr ?? 50000}
                       onChange={(e) => updateParam("max_capital_per_trade_inr", Number(e.target.value))}
-                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui tabular-nums text-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-caption font-medium text-slate-700 dark:text-slate-300">
                       Segment
                     </label>
                     <select
                       value={rulePayload.segment ?? "ALL"}
                       onChange={(e) => updateParam("segment", e.target.value)}
-                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white"
+                      className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white"
                     >
                       <option value="ALL">All Segments</option>
                       <option value="EQUITY">Equity Only</option>
@@ -422,7 +403,7 @@ export function RuleBuilder({
 
               {selectedRuleType === "SKIP_INSTRUMENT_TYPE" && (
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                     Disallowed Instrument Product Types
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -443,7 +424,7 @@ export function RuleBuilder({
                               updateParam("disallowed_types", [...current, pType]);
                             }
                           }}
-                          className={`px-2.5 py-1 rounded text-xs font-mono transition ${
+                          className={`px-2.5 py-1 rounded text-ui tabular-nums transition ${
                             isSelected
                               ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-800 font-semibold"
                               : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
@@ -461,13 +442,13 @@ export function RuleBuilder({
               {selectedRuleType === "NO_TRADING_ON_EXPIRY_DAY" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Affected Underlying Index
                     </label>
                     <select
                       value={(rulePayload.affected_indices || ["NIFTY"])[0]}
                       onChange={(e) => updateParam("affected_indices", [e.target.value])}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white"
                     >
                       <option value="ALL">All Expiry Days</option>
                       <option value="NIFTY">NIFTY (Thursday Expiries)</option>
@@ -478,13 +459,13 @@ export function RuleBuilder({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-ui font-medium text-slate-700 dark:text-slate-300">
                       Action on Expiry Session
                     </label>
                     <select
                       value={rulePayload.action ?? "HALT_FOR_DAY"}
                       onChange={(e) => updateParam("action", e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-ui text-slate-900 dark:text-white"
                     >
                       <option value="HALT_FOR_DAY">HALT_FOR_DAY (No trading)</option>
                       <option value="CAP_LOTS">CAP_LOTS (Downsized Exposure)</option>
@@ -495,9 +476,9 @@ export function RuleBuilder({
 
               {selectedRuleType === "COMPOSITE_RULE" && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <div className="flex items-center justify-between text-ui font-semibold text-slate-700 dark:text-slate-300">
                     <span>Configured Composite Guardrails</span>
-                    <span className="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 font-mono text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 tabular-nums text-caption">
                       {(rulePayload.subrules || []).length} Guardrails Active
                     </span>
                   </div>
@@ -507,10 +488,10 @@ export function RuleBuilder({
                         key={sIdx}
                         className="p-3 rounded border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] space-y-1"
                       >
-                        <div className="text-xs font-mono font-bold text-[#2b7fff]">
+                        <div className="text-ui tabular-nums font-bold text-accent">
                           {sub.rule_type}
                         </div>
-                        <div className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                        <div className="text-caption text-slate-600 dark:text-slate-400 tabular-nums">
                           {Object.entries(sub)
                             .filter(([k]) => k !== "rule_type")
                             .map(([k, v]) => `${k}: ${v}`)
@@ -530,9 +511,9 @@ export function RuleBuilder({
       {activeTab === "ai" && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+            <label className="text-ui font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
               <span>Describe your rule in natural language:</span>
-              <span className="text-[11px] font-normal text-slate-500">
+              <span className="text-caption font-normal text-slate-500">
                 Fast regex + LLM compilation
               </span>
             </label>
@@ -541,35 +522,35 @@ export function RuleBuilder({
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               placeholder="e.g. Pause trading for 30 minutes after losing more than 2000 rupees, and don't allow trades between 11:30 and 13:00"
-              className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[4px] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#387ed1]"
+              className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-small text-ui text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand"
             />
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
               disabled={isTranslating || !aiPrompt.trim()}
               onClick={handleTranslate}
-              className="kiro-btn-cta !h-8 !px-3.5 text-xs inline-flex items-center space-x-1.5 disabled:opacity-50"
+              className="button-primary shrink-0 whitespace-nowrap !px-3.5 text-ui disabled:opacity-50"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span>{isTranslating ? "Translating with AI..." : "Translate with AI"}</span>
             </button>
 
             {translationStatus && (
               <div
-                className={`text-xs flex items-center space-x-1.5 font-medium ${
+                className={`text-ui flex min-w-0 grow basis-60 items-center gap-1.5 font-medium ${
                   translationStatus.success
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-rose-600 dark:text-rose-400"
                 }`}
               >
                 {translationStatus.success ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 ) : (
-                  <AlertCircle className="w-3.5 h-3.5" />
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>{translationStatus.message}</span>
+                <span className="min-w-0 break-words">{translationStatus.message}</span>
               </div>
             )}
           </div>
@@ -578,7 +559,7 @@ export function RuleBuilder({
 
       {/* Action Footer & Run Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center space-x-1.5 font-mono">
+        <div className="text-ui text-slate-500 dark:text-slate-400 flex items-center space-x-1.5 tabular-nums">
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
           <span>Active Rule: <strong>{rulePayload.rule_type}</strong></span>
         </div>
@@ -587,7 +568,7 @@ export function RuleBuilder({
           type="button"
           disabled={isLoading}
           onClick={() => onRunReplay(rulePayload)}
-          className="kiro-btn-cta !h-9 !px-6 text-xs inline-flex items-center justify-center space-x-2 font-bold tracking-wide shadow-[0_0_18px_rgba(43,127,255,0.45)] disabled:opacity-50"
+          className="button-primary !h-9 !px-6 text-ui inline-flex items-center justify-center space-x-2 font-bold tracking-wide shadow-panel disabled:opacity-50"
         >
           <Play className="w-3.5 h-3.5 fill-current" />
           <span>{isLoading ? "Simulating Historical Trades..." : "Run Replay Backtest"}</span>

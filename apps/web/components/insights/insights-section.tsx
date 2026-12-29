@@ -38,7 +38,7 @@ export function InsightsSection({
       </div>
 
       {/* 3. Mandatory Educational Disclaimer */}
-      <div className="p-3 rounded-[4px] bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 flex items-start gap-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="p-3 rounded-small bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 flex items-start gap-2.5 text-caption text-slate-500 dark:text-slate-400">
         <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500 mt-0.5" />
         <p className="leading-relaxed">
           {report.educational_disclaimer}

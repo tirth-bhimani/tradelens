@@ -67,21 +67,21 @@ export function ChartContainer({
   // Handle empty state gracefully
   if (!data || data.length === 0) {
     return (
-      <div className="p-8 rounded-[6px] border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f] text-center space-y-4">
-        <div className="w-10 h-10 rounded-[4px] bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 mx-auto flex items-center justify-center">
-          <UploadCloud className="w-5 h-5 text-[#387ed1]" />
+      <div className="surface-panel p-8 rounded-panel border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-4">
+        <div className="w-10 h-10 rounded-small bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 mx-auto flex items-center justify-center">
+          <UploadCloud className="w-5 h-5 text-accent" />
         </div>
         <div className="max-w-md mx-auto space-y-1">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             No Equity Data Yet
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <p className="text-ui text-slate-500 dark:text-slate-400 leading-relaxed">
             Upload your broker tradebook to plot cumulative Net P&L curves and track peak-to-trough drawdowns.
           </p>
         </div>
         <Link
           href="/imports"
-          className="kiro-btn-cta text-xs py-2 px-4 inline-flex items-center space-x-1.5 shadow-[0_0_15px_-3px_rgba(43,127,255,0.4)]"
+          className="button-primary text-ui py-2 px-4 inline-flex items-center space-x-1.5 shadow-panel"
         >
           <UploadCloud className="w-3.5 h-3.5" />
           <span>Import Trades</span>
@@ -101,24 +101,24 @@ export function ChartContainer({
   return (
     <div
       data-testid="chart-container"
-      className="card-luminous p-5 sm:p-6 rounded-[8px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] space-y-4 transition-all duration-200 shadow-sm"
+      className="surface-panel p-5 sm:p-6 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 space-y-4 transition-all duration-200 shadow-sm"
     >
       {/* Top Controls Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
         <div className="flex items-center space-x-2">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-mono">
+          <h3 className="text-ui font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 tabular-nums">
             Performance Trajectory
           </h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* View Tab Selector */}
-          <div className="flex items-center rounded-[5px] p-0.5 bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs">
+          <div className="flex flex-wrap items-center rounded-full p-1 bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-ui">
             <button
               type="button"
               onClick={() => setActiveTab("equity")}
-              className={`px-3 py-1 rounded-[4px] font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
                 activeTab === "equity"
                   ? "bg-white dark:bg-white/[0.1] text-slate-900 dark:text-white shadow-sm font-semibold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -129,7 +129,7 @@ export function ChartContainer({
             <button
               type="button"
               onClick={() => setActiveTab("drawdown")}
-              className={`px-3 py-1 rounded-[4px] font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
                 activeTab === "drawdown"
                   ? "bg-white dark:bg-white/[0.1] text-slate-900 dark:text-white shadow-sm font-semibold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -140,7 +140,7 @@ export function ChartContainer({
             <button
               type="button"
               onClick={() => setActiveTab("split")}
-              className={`px-2 py-1 rounded-[4px] font-medium transition-colors ${
+              className={`px-2 py-1.5 rounded-full font-medium transition-colors ${
                 activeTab === "split"
                   ? "bg-white dark:bg-white/[0.1] text-slate-900 dark:text-white shadow-sm font-semibold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -158,9 +158,9 @@ export function ChartContainer({
                 key={tf}
                 type="button"
                 onClick={() => setTimeframe(tf)}
-                className={`px-2 py-1 rounded-[4px] text-xs font-medium font-mono tabular-nums transition-colors ${
+                className={`px-2 py-1.5 rounded-full text-ui font-medium tabular-nums transition-colors ${
                   timeframe === tf
-                    ? "bg-[#2b7fff] text-white shadow-sm font-semibold"
+                    ? "bg-action text-white shadow-sm font-semibold"
                     : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05]"
                 }`}
               >
@@ -172,7 +172,7 @@ export function ChartContainer({
       </div>
 
       {/* Quick Period Summary Figures */}
-      <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs tabular-nums pt-0.5">
+      <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-ui tabular-nums pt-0.5">
         <div>
           <span className="text-slate-500 dark:text-slate-400">Net Period P&L: </span>
           <span
@@ -197,7 +197,7 @@ export function ChartContainer({
             -{formatCurrencyINR(maxDDInr)} ({formatPercentage(maxDDPct)})
           </span>
         </div>
-        <div className="text-slate-400 dark:text-slate-500 text-[11px] ml-auto">
+        <div className="text-slate-400 dark:text-slate-500 text-caption ml-auto">
           {filteredData.length} points plotted
         </div>
       </div>
@@ -214,13 +214,13 @@ export function ChartContainer({
       {activeTab === "split" && (
         <div className="space-y-6 pt-2">
           <div>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 block">
+            <span className="text-caption font-medium text-slate-500 dark:text-slate-400 mb-1 block">
               Cumulative Net P&L (Equity Trajectory)
             </span>
             <EquityChart data={filteredData} height={220} />
           </div>
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 block">
+            <span className="text-caption font-medium text-slate-500 dark:text-slate-400 mb-1 block">
               Peak-to-Trough Underwater Drawdown
             </span>
             <DrawdownChart data={filteredData} height={160} />

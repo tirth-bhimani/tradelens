@@ -6,7 +6,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 from app.ai.client import AIClient
 from app.ai.prompts import SYSTEM_PROMPT, build_insight_user_prompt

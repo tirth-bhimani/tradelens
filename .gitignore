@@ -78,3 +78,9 @@ skills-lock.json
 supabase/.temp/
 
 
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12

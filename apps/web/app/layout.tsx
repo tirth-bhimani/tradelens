@@ -1,19 +1,15 @@
+import { getCurrentProfile } from "@/lib/auth/actions";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { IdleSessionTimeout } from "@/components/auth/idle-session-timeout";
 
-const inter = Inter({
-  subsets: ["latin"],
+const jakarta = localFont({
+  src: "./fonts/PlusJakartaSans.ttf",
+  weight: "200 800",
   variable: "--font-sans",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -30,16 +26,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { user } = await getCurrentProfile();
+  const nonce = (await headers()).get("x-nonce") || undefined;
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} scroll-smooth`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${jakarta.variable} ${jakarta.className} scroll-smooth`} suppressHydrationWarning>
       <head>
         {/* Anti-FOUC inline script in <head> to immediately apply theme before DOM paint without mutating <body> */}
-        <script
+        <script nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function() {
               try {
@@ -56,13 +54,13 @@ export default function RootLayout({
         />
       </head>
       <body
-        className="min-h-screen antialiased bg-slate-50 text-slate-900 dark:bg-[#050814] dark:text-slate-100 selection:bg-blue-600 selection:text-white transition-colors duration-200 font-sans"
+        className="min-h-screen antialiased bg-background text-foreground transition-colors duration-200 font-sans"
         suppressHydrationWarning
       >
         <ThemeProvider>
           {children}
           {/* Automatic inactivity timeout active across the entire application */}
-          <IdleSessionTimeout />
+          {user && <IdleSessionTimeout />}
         </ThemeProvider>
       </body>
     </html>

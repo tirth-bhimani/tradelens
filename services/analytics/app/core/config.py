@@ -34,6 +34,7 @@ class Settings(BaseSettings):
         return list(self.allowed_origins)
 
     # Database
+    worker_database_url: str = ""
     database_url: str = "postgresql://postgres:postgres@localhost:5432/tradelens"
 
     # AI Configuration (Free Cloud Providers, Anthropic Claude & Deterministic Engine)
@@ -46,7 +47,9 @@ class Settings(BaseSettings):
     # Transactional Email (Resend) & Scheduled Reports
     resend_api_key: str | None = None
     email_from: str = "TradeLens Reports <reports@tradelens.app>"
-    cron_secret: str = "tradelens-cron-secret-dev"
+    cron_secret: str = ""
+    analytics_service_key: str = ""
+    next_public_app_url: str = "http://localhost:3000"
 
     # Monitoring & Telemetry (Sentry)
     sentry_dsn: str | None = None
@@ -59,8 +62,10 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if not self.database_url or "localhost" in self.database_url:
                 warnings.append("Production database_url should not point to localhost.")
-            if not self.cron_secret or self.cron_secret == "tradelens-cron-secret-dev":
-                warnings.append("Default cron_secret in production must be rotated.")
+            if len(self.cron_secret) < 32:
+                warnings.append("Set a unique cron_secret in production.")
+            if len(self.analytics_service_key) < 32:
+                warnings.append("Set analytics_service_key in production.")
             if not self.sentry_dsn:
                 warnings.append("Sentry DSN recommended for production error tracking.")
 

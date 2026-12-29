@@ -61,8 +61,8 @@ export interface StudentRosterItem {
   total_trades: number;
   win_rate: number;
   net_pnl: number;
-  adherence_pct: number;
-  risk_level: "low" | "medium" | "high";
+  adherence_pct: number | null;
+  risk_level: "unknown" | "low" | "medium" | "high";
   risk_reasons?: string[];
   top_leak?: string;
   granted_at: string;
@@ -107,7 +107,7 @@ export interface CohortAggregateStats {
   active_students: number;
   cohort_win_rate: number;
   cohort_net_pnl: number;
-  cohort_adherence_avg: number;
+  cohort_adherence_avg: number | null;
   top_behavioral_leak: string;
   risk_distribution: CohortRiskDistribution;
 }
@@ -151,7 +151,7 @@ export interface TraderDrillDownData {
     max_drawdown_pct: number;
     total_trades: number;
     net_pnl: number;
-    adherence_pct: number;
+    adherence_pct: number | null;
   };
   equity_curve: DrillDownEquityPoint[];
   recent_trades: DrillDownTrade[];

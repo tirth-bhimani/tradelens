@@ -12,11 +12,11 @@ export function ChargesEngine() {
   // Calculations based on official SEBI & NSE circulars
   const avgTurnoverPerTrade = segment === "options" ? 45000 : 120000;
   const totalTurnover = tradeCount * avgTurnoverPerTrade;
-  
+
   // Brokerage: ₹20 per order
   const brokerage = tradeCount * 20;
   // STT: 0.1% on sell side for options premium (~50% turnover is sell)
-  const stt = segment === "options" 
+  const stt = segment === "options"
     ? Math.round((totalTurnover * 0.5) * 0.001)
     : Math.round((totalTurnover * 0.5) * 0.00025);
   // Exchange turnover charge: 0.00325% on equity / 0.053% on options
@@ -31,7 +31,7 @@ export function ChargesEngine() {
   const monthlyCharges = totalCharges * 22;
 
   return (
-    <section id="charges" className="py-16 md:py-24 bg-white dark:bg-[#0b0f19] border-t border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
+    <section id="charges" className="py-16 md:py-24 bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -40,13 +40,13 @@ export function ChargesEngine() {
           transition={{ duration: 0.5 }}
           className="text-center max-w-3xl mx-auto space-y-3"
         >
-          <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-[3px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-small bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-ui font-bold uppercase tracking-wider">
             <Receipt className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Built Specifically For Indian Markets</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            The Truth About Your <span className="text-[#387ed1]">Net In-Pocket P&amp;L</span>
+            The Truth About Your <span className="text-accent">Net In-Pocket P&amp;L</span>
           </h2>
 
           <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed">
@@ -60,11 +60,11 @@ export function ChargesEngine() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, margin: "-40px" }}
           transition={{ duration: 0.6 }}
-          className="mt-12 card-zerodha-glass p-6 sm:p-8 max-w-4xl mx-auto space-y-8"
+          className="mt-12 surface-panel p-6 sm:p-8 max-w-4xl mx-auto space-y-8"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
             <div>
-              <span className="text-xs font-bold text-[#387ed1] dark:text-sky-400 uppercase tracking-wider">
+              <span className="text-ui font-bold text-accent dark:text-sky-400 uppercase tracking-wider">
                 Live Regulatory Simulator
               </span>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -73,20 +73,20 @@ export function ChargesEngine() {
             </div>
 
             {/* Segment Selector with Sliding Layout Pill */}
-            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900 rounded-[6px] border border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900 rounded-control border border-slate-200 dark:border-slate-800 shrink-0">
               <button
                 type="button"
                 onClick={() => setSegment("options")}
-                className="relative px-3.5 py-1.5 text-xs font-semibold rounded-[4px] select-none transition-colors"
+                className="relative px-3.5 py-1.5 text-ui font-semibold rounded-small select-none transition-colors"
               >
                 {segment === "options" && (
                   <motion.div
                     layoutId="chargesSegment"
-                    className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[4px] shadow-sm border border-slate-200 dark:border-slate-700"
+                    className="absolute inset-0 bg-white dark:bg-slate-800 rounded-small shadow-sm border border-slate-200 dark:border-slate-700"
                     transition={{ type: "spring", stiffness: 450, damping: 30 }}
                   />
                 )}
-                <span className={`relative z-10 ${segment === "options" ? "text-[#387ed1] dark:text-sky-400 font-bold" : "text-slate-600 dark:text-slate-400"}`}>
+                <span className={`relative z-10 ${segment === "options" ? "text-accent dark:text-sky-400 font-bold" : "text-slate-600 dark:text-slate-400"}`}>
                   F&amp;O Options
                 </span>
               </button>
@@ -94,16 +94,16 @@ export function ChargesEngine() {
               <button
                 type="button"
                 onClick={() => setSegment("equity")}
-                className="relative px-3.5 py-1.5 text-xs font-semibold rounded-[4px] select-none transition-colors"
+                className="relative px-3.5 py-1.5 text-ui font-semibold rounded-small select-none transition-colors"
               >
                 {segment === "equity" && (
                   <motion.div
                     layoutId="chargesSegment"
-                    className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[4px] shadow-sm border border-slate-200 dark:border-slate-700"
+                    className="absolute inset-0 bg-white dark:bg-slate-800 rounded-small shadow-sm border border-slate-200 dark:border-slate-700"
                     transition={{ type: "spring", stiffness: 450, damping: 30 }}
                   />
                 )}
-                <span className={`relative z-10 ${segment === "equity" ? "text-[#387ed1] dark:text-sky-400 font-bold" : "text-slate-600 dark:text-slate-400"}`}>
+                <span className={`relative z-10 ${segment === "equity" ? "text-accent dark:text-sky-400 font-bold" : "text-slate-600 dark:text-slate-400"}`}>
                   Intraday Equity
                 </span>
               </button>
@@ -116,7 +116,7 @@ export function ChargesEngine() {
               <label htmlFor="trades-range" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Trades per Day (Session Activity)
               </label>
-              <span className="text-lg font-extrabold text-[#387ed1] dark:text-sky-400 px-3 py-0.5 bg-blue-50 dark:bg-blue-950/40 rounded-[4px] border border-blue-200 dark:border-blue-800">
+              <span className="shrink-0 text-sm sm:text-lg font-extrabold text-accent dark:text-sky-400 px-3 py-0.5 bg-blue-50 dark:bg-blue-950/40 rounded-small border border-blue-200 dark:border-blue-800">
                 {tradeCount} trades / day
               </span>
             </div>
@@ -129,10 +129,10 @@ export function ChargesEngine() {
               step="1"
               value={tradeCount}
               onChange={(e) => setTradeCount(Number(e.target.value))}
-              className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#387ed1]"
+              className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand"
             />
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+            <div className="flex items-center justify-between text-caption text-slate-400 dark:text-slate-500 font-medium">
               <span>1 trade (Disciplined)</span>
               <span>8 trades (Average)</span>
               <span>25 trades (Severe Overtrading)</span>
@@ -140,42 +140,42 @@ export function ChargesEngine() {
           </div>
 
           {/* Animated Metrics Dashboard: Unified 3-Column Terminal Ribbon */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090e18] rounded-[6px] overflow-hidden">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-control overflow-hidden">
             <div className="p-4 space-y-1">
-              <div className="text-xs text-slate-500">Daily Statutory Drag</div>
+              <div className="text-ui text-slate-500">Daily Statutory Drag</div>
               <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
                 <AnimatedCounter value={totalCharges} prefix="₹" />
               </div>
-              <div className="text-xs text-slate-400 dark:text-slate-500">Brokerage + STT + GST</div>
+              <div className="text-ui text-slate-400 dark:text-slate-500">Brokerage + STT + GST</div>
             </div>
 
             <div className="p-4 space-y-1">
-              <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">Monthly Friction (22 Days)</div>
+              <div className="text-ui text-rose-600 dark:text-rose-400 font-medium">Monthly Friction (22 Days)</div>
               <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                 <AnimatedCounter value={monthlyCharges} prefix="₹" />
               </div>
-              <div className="text-xs text-slate-400 dark:text-slate-500">Siphoned directly from capital</div>
+              <div className="text-ui text-slate-400 dark:text-slate-500">Siphoned directly from capital</div>
             </div>
 
             <div className="p-4 space-y-1">
-              <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Capital Retained With Rule</div>
+              <div className="text-ui text-emerald-600 dark:text-emerald-400 font-medium">Capital Retained With Rule</div>
               <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                 <AnimatedCounter value={Math.round(monthlyCharges * 0.45)} prefix="₹" />
               </div>
-              <div className="text-xs text-slate-400 dark:text-slate-500">With 4 trades/session cap</div>
+              <div className="text-ui text-slate-400 dark:text-slate-500">With 4 trades/session cap</div>
             </div>
           </div>
 
           {/* Breakdown progress bar */}
           <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 font-medium">
-              <span className="text-xs text-slate-400">Statutory Tax Composition</span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">NSE / SEBI Circular Compliant</span>
+            <div className="flex items-center justify-between text-ui text-slate-600 dark:text-slate-300 font-medium">
+              <span className="text-ui text-slate-400">Statutory Tax Composition</span>
+              <span className="text-ui text-emerald-600 dark:text-emerald-400">NSE / SEBI Circular Compliant</span>
             </div>
 
-            <div className="h-2.5 w-full bg-slate-200 dark:bg-slate-800 rounded-[2px] overflow-hidden flex">
+            <div className="h-2.5 w-full bg-slate-200 dark:bg-slate-800 rounded-small overflow-hidden flex">
               <motion.div
-                className="bg-[#387ed1] h-full"
+                className="bg-brand h-full"
                 animate={{ width: `${Math.round((brokerage / totalCharges) * 100)}%` }}
                 transition={{ duration: 0.4 }}
                 title={`Brokerage: ₹${brokerage}`}
@@ -200,9 +200,9 @@ export function ChargesEngine() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-ui text-slate-600 dark:text-slate-300 pt-1">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#387ed1]" /> Brokerage (₹{brokerage})
+                <span className="w-2 h-2 rounded-full bg-brand" /> Brokerage (₹{brokerage})
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-500" /> STT (₹{stt})
@@ -218,33 +218,33 @@ export function ChargesEngine() {
         </motion.div>
 
         {/* 3 Institutional Feature Cards: Unified Ribbon */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:border-slate-800 border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c111c] rounded-[6px] overflow-hidden">
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:border-slate-800 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-control overflow-hidden">
           {/* Card 1: Securities Transaction Tax (STT) */}
           <div className="p-5 space-y-2.5">
             <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Statutory Tax 01</span>
-              <Receipt className="w-4 h-4 text-[#387ed1]" />
+              <span className="text-ui font-medium">Statutory Tax 01</span>
+              <Receipt className="w-4 h-4 text-accent" />
             </div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Securities Transaction Tax (STT)</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-copy text-slate-600 dark:text-slate-400 leading-relaxed">
               Calculated accurately per segment: 0.1% on delivery (both sides), 0.025% on intraday sell, 0.02% on futures sell turnover, and 0.1% on options premium.
             </p>
-            <div className="pt-1 text-xs font-medium text-[#387ed1] dark:text-sky-400 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#387ed1]" /> Auto-computed per fill
+            <div className="pt-1 text-ui font-medium text-accent dark:text-sky-400 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand" /> Auto-computed per fill
             </div>
           </div>
 
           {/* Card 2: GST 18% on Statutory Fees */}
           <div className="p-5 space-y-2.5">
             <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Statutory Tax 02</span>
+              <span className="text-ui font-medium">Statutory Tax 02</span>
               <Percent className="w-4 h-4 text-emerald-500" />
             </div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">GST 18% &amp; Exchange Turnover</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-copy text-slate-600 dark:text-slate-400 leading-relaxed">
               Standard Indian 18% Goods &amp; Services Tax is automatically applied across brokerage, NSE turnover fees, and clearing charges without manual reconciliation.
             </p>
-            <div className="pt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="pt-1 text-ui font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> SEBI Circular Compliant
             </div>
           </div>
@@ -252,14 +252,14 @@ export function ChargesEngine() {
           {/* Card 3: Overtrading Tax Multiplier */}
           <div className="p-5 space-y-2.5">
             <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Behavioral Audit</span>
+              <span className="text-ui font-medium">Behavioral Audit</span>
               <Gauge className="w-4 h-4 text-amber-500" />
             </div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Overtrading Friction Audit</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-copy text-slate-600 dark:text-slate-400 leading-relaxed">
               See the direct financial penalty of churning contracts. TradeLens highlights sessions where gross trading was positive but fees pushed you into net red.
             </p>
-            <div className="pt-1 text-xs font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+            <div className="pt-1 text-ui font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Identifies Churn Traps
             </div>
           </div>

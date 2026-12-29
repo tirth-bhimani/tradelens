@@ -13,5 +13,11 @@
     "test:all": "npm run test --prefix apps/web",
     "lint": "npm run lint --prefix apps/web"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  },
+  "packageManager": "npm@11.5.2",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  }
 }

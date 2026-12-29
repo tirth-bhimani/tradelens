@@ -27,7 +27,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 from app.main import app
 from app.models.trade import PairedTrade, TradeInstrumentType, TradeSegment

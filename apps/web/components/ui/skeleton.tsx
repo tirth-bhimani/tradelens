@@ -8,7 +8,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
       role="status"
       aria-hidden="true"
       className={cn(
-        "animate-pulse rounded-[4px] bg-slate-200/80 dark:bg-slate-800/80",
+        "animate-pulse rounded-small bg-slate-200/80 dark:bg-slate-800/80",
         className
       )}
       {...props}

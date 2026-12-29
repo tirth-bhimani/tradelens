@@ -42,13 +42,13 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
     <div className="space-y-4">
       {/* Top Filter and Search Ribbon */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center space-x-1.5 p-1 rounded-[7px] bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06] text-xs font-semibold">
+        <div className="flex items-center space-x-1.5 p-1 rounded-control bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06] text-ui font-semibold">
           <button
             type="button"
             onClick={() => setFilter("all")}
-            className={`px-3 py-1 rounded-[5px] transition ${
+            className={`px-3 py-1 rounded-small transition ${
               filter === "all"
-                ? "bg-white dark:bg-[#0c1322] text-slate-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -57,9 +57,9 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
           <button
             type="button"
             onClick={() => setFilter("active")}
-            className={`px-3 py-1 rounded-[5px] transition ${
+            className={`px-3 py-1 rounded-small transition ${
               filter === "active"
-                ? "bg-white dark:bg-[#0c1322] text-emerald-600 dark:text-emerald-400 shadow-xs"
+                ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -68,9 +68,9 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
           <button
             type="button"
             onClick={() => setFilter("revoked")}
-            className={`px-3 py-1 rounded-[5px] transition ${
+            className={`px-3 py-1 rounded-small transition ${
               filter === "revoked"
-                ? "bg-white dark:bg-[#0c1322] text-rose-600 dark:text-rose-400 shadow-xs"
+                ? "bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -85,17 +85,17 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
             placeholder="Search trader name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-8 pl-8 pr-3 rounded-[6px] border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-[#2b7fff]"
+            className="w-full h-8 pl-8 pr-3 rounded-control border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-slate-900 text-ui text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-brand"
           />
         </div>
       </div>
 
       {/* Roster Table Card */}
-      <div className="card-luminous overflow-hidden rounded-[8px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs">
+      <div className="surface-panel overflow-hidden rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-ui">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/75 dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-mono text-[11px] uppercase tracking-wider">
+              <tr className="border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/75 dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 tabular-nums text-caption uppercase tracking-wider">
                 <th className="py-3 px-4">Student Trader</th>
                 <th className="py-3 px-4">Consent Status</th>
                 <th className="py-3 px-4 text-right">Win Rate</th>
@@ -114,7 +114,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         No students found
                       </p>
-                      <p className="text-xs max-w-sm">
+                      <p className="text-ui max-w-sm">
                         {search
                           ? "No matching student traders found for your search query."
                           : "Invite a trader to your cohort to begin monitoring their discipline and performance."}
@@ -122,7 +122,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       <button
                         type="button"
                         onClick={onInviteClick}
-                        className="mt-2 kiro-btn-cta !h-8 !px-3 text-xs font-semibold"
+                        className="mt-2 button-primary !h-8 !px-3 text-ui font-semibold"
                       >
                         Generate Student Invite
                       </button>
@@ -143,7 +143,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                         <div className="font-semibold text-slate-900 dark:text-white">
                           {item.trader_name}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        <div className="text-caption text-slate-500 dark:text-slate-400 tabular-nums">
                           {item.trader_email}
                         </div>
                       </td>
@@ -151,12 +151,12 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       {/* Consent Status */}
                       <td className="py-3.5 px-4">
                         {item.status === "active" ? (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-small text-caption font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Active Consent</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-small text-caption font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                             <XCircle className="w-3 h-3" />
                             <span>Access Revoked</span>
                           </span>
@@ -164,7 +164,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       </td>
 
                       {/* Win Rate */}
-                      <td className="py-3.5 px-4 text-right font-mono font-semibold">
+                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold">
                         {isRevoked ? (
                           <span className="text-slate-400">Hidden</span>
                         ) : (
@@ -175,7 +175,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       </td>
 
                       {/* Net P&L */}
-                      <td className="py-3.5 px-4 text-right font-mono font-semibold">
+                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold">
                         {isRevoked ? (
                           <span className="text-slate-400">Hidden</span>
                         ) : (
@@ -186,12 +186,12 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       </td>
 
                       {/* Adherence */}
-                      <td className="py-3.5 px-4 text-right font-mono">
+                      <td className="py-3.5 px-4 text-right tabular-nums">
                         {isRevoked ? (
                           <span className="text-slate-400">Hidden</span>
                         ) : (
                           <span className="font-semibold text-slate-800 dark:text-slate-200">
-                            {item.adherence_pct}%
+                            {item.adherence_pct == null ? "—" : item.adherence_pct + "%"}
                           </span>
                         )}
                       </td>
@@ -199,19 +199,19 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       {/* Risk Flag */}
                       <td className="py-3.5 px-4 text-center">
                         {isRevoked ? (
-                          <span className="text-slate-400 text-[11px]">—</span>
-                        ) : item.risk_level === "high" ? (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-[4px] text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="text-slate-400 text-caption">—</span>
+                        ) : item.risk_level === "unknown" ? "Not assessed" : item.risk_level === "high" ? (
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-small text-caption font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                             <AlertTriangle className="w-3 h-3" />
                             <span>High Tilt Risk</span>
                           </span>
                         ) : item.risk_level === "medium" ? (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-[4px] text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-small text-caption font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                             <Clock className="w-3 h-3" />
                             <span>Moderate</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-[4px] text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-small text-caption font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                             <Shield className="w-3 h-3" />
                             <span>Disciplined</span>
                           </span>
@@ -219,7 +219,7 @@ export function RosterTable({ initialRoster, onInviteClick }: RosterTableProps) 
                       </td>
 
                       {/* Connected Date */}
-                      <td className="py-3.5 px-4 text-right text-slate-500 dark:text-slate-400 text-[11px] font-mono">
+                      <td className="py-3.5 px-4 text-right text-slate-500 dark:text-slate-400 text-caption tabular-nums">
                         {new Date(item.granted_at).toLocaleDateString("en-IN", {
                           month: "short",
                           day: "numeric",

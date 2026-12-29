@@ -1,109 +1,75 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
-  getWeeklyReportsAction,
-  getWeeklyReportByIdAction,
-  generateWeeklyReportAction,
-  getNotificationPreferencesAction,
-  updateNotificationPreferencesAction,
-  _resetMemoryReportsStore,
-} from "../lib/reports/report-actions";
-import { DEFAULT_WEEKLY_REPORTS } from "../lib/reports/report-defaults";
+  getWeeklyReportsAction, getWeeklyReportByIdAction, generateWeeklyReportAction,
+  getNotificationPreferencesAction, updateNotificationPreferencesAction,
+} from "@/lib/reports/report-actions";
+import { requireUser } from "@/lib/supabase/server";
+import { POST } from "@/app/api/reports/cron/route";
 
-describe("Weekly Report Engine & Server Actions (Task 26)", () => {
-  beforeEach(() => {
-    _resetMemoryReportsStore();
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ requireUser: vi.fn() }));
+const user = { id: crypto.randomUUID(), email: "user@example.org" };
+const row = { id: crypto.randomUUID(), net_pnl: 900, gross_pnl: 1000, total_charges: 100, adherence_score: 0 };
+const query = {
+  select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(),
+  gte: vi.fn().mockReturnThis(), lt: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis(),
+  upsert: vi.fn().mockReturnThis(), single: vi.fn(), order: vi.fn(), data: [],
+};
+
+beforeEach(() => {
+  vi.mocked(requireUser).mockResolvedValue({ user, supabase: { from: () => query } } as any);
+});
+
+describe("Report isolation", () => {
+  it("loads reports in order with zero adherence preserved", async () => {
+    query.order.mockResolvedValueOnce({ data: [row] });
+    const { latest } = await getWeeklyReportsAction();
+    expect(query.order).toHaveBeenCalledWith("week_start_date", { ascending: false });
+    expect(latest?.adherence_score).toBe(0);
+    expect(latest?.net_pnl).toBe(900);
   });
 
-  it("retrieves historical weekly reports sorted chronologically", async () => {
-    const result = await getWeeklyReportsAction();
-    expect(result.error).toBeFalsy();
-    expect(result.reports.length).toBeGreaterThanOrEqual(2);
-    expect(result.latest).toBeDefined();
-    expect(result.latest?.id).toBe("rep-2026-w42");
-    expect(result.latest?.net_pnl).toBe(24850.0);
+  it("scopes report retrieval to the signed-in user", async () => {
+    query.single.mockResolvedValueOnce({ data: row });
+    expect((await getWeeklyReportByIdAction(row.id)).report?.id).toBe(row.id);
+    expect(query.eq).toHaveBeenCalledWith("user_id", user.id);
   });
 
-  it("maintains financial consistency across gross P&L, charges, and net P&L", async () => {
-    const result = await getWeeklyReportsAction();
-    for (const report of result.reports) {
-      const calculatedNet = report.gross_pnl - report.total_charges;
-      expect(Math.abs(report.net_pnl - calculatedNet)).toBeLessThan(0.01);
-      expect(report.win_rate).toBeGreaterThanOrEqual(0);
-      expect(report.win_rate).toBeLessThanOrEqual(100);
-      expect(report.adherence_score).toBeGreaterThanOrEqual(0);
-      expect(report.adherence_score).toBeLessThanOrEqual(100);
-    }
+  it("does not expose cached financial or contact data if auth fails", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("private details"));
+    expect((await getWeeklyReportsAction()).reports).toEqual([]);
+    expect((await getWeeklyReportByIdAction(row.id)).report).toBeNull();
+    expect((await getNotificationPreferencesAction()).preferences.email_notifications_email).toBeNull();
+    expect((await generateWeeklyReportAction()).success).toBe(false);
   });
 
-  it("retrieves a specific weekly report by ID", async () => {
-    const { report: rep42 } = await getWeeklyReportByIdAction("rep-2026-w42");
-    expect(rep42).not.toBeNull();
-    expect(rep42?.week_start_date).toBe("2026-10-12");
-    expect(rep42?.total_trades).toBe(18);
-    expect(rep42?.focus_item).toContain("discipline");
-
-    const { report: nonExistent, error } = await getWeeklyReportByIdAction("rep-invalid-999");
-    expect(nonExistent).toBeNull();
-    expect(error).toBe("Report not found");
+  it("limits generation to the requested week and never claims email delivery", async () => {
+    query.order.mockResolvedValueOnce({ data: [{ exit_time: "2026-10-20", charges: 100, gross_pnl: 1000, net_pnl: 900 }], count: 1 });
+    query.single.mockResolvedValueOnce({ data: row });
+    expect((await generateWeeklyReportAction("2026-10-19")).success).toBe(true);
+    expect(query.gte).toHaveBeenCalledWith("exit_time", "2026-10-19");
+    expect(query.lt).toHaveBeenCalledWith("exit_time", "2026-10-26T00:00:00.000Z");
+    expect(query.upsert).toHaveBeenCalledWith(expect.objectContaining({ net_pnl: 900 }), expect.anything());
+    expect(query.upsert.mock.calls[0][0]).not.toHaveProperty("email_delivery_status");
   });
 
-  it("generates an on-demand weekly report and updates memory store", async () => {
-    const genResult = await generateWeeklyReportAction("2026-10-19");
-    expect(genResult.success).toBe(true);
-    expect(genResult.report).toBeDefined();
-    expect(genResult.report?.week_start_date).toBe("2026-10-19");
-    expect(genResult.report?.net_pnl).toBe(15800.0);
-
-    // Verify it is now present in the reports list as latest
-    const listResult = await getWeeklyReportsAction();
-    expect(listResult.reports[0].id).toBe(genResult.report?.id);
-  });
-
-  it("retrieves and updates notification preferences", async () => {
-    const { preferences: initial } = await getNotificationPreferencesAction();
-    expect(initial.weekly_email_enabled).toBe(true);
-
-    const updateRes = await updateNotificationPreferencesAction({
-      weekly_email_enabled: false,
-      email_notifications_email: "custom-trader@domain.com",
-    });
-
-    expect(updateRes.success).toBe(true);
-    expect(updateRes.preferences?.weekly_email_enabled).toBe(false);
-    expect(updateRes.preferences?.email_notifications_email).toBe("custom-trader@domain.com");
-
-    // Fetch again to verify persistence
-    const { preferences: fetched } = await getNotificationPreferencesAction();
-    expect(fetched.weekly_email_enabled).toBe(false);
-    expect(fetched.email_notifications_email).toBe("custom-trader@domain.com");
+  it("rejects unverified notification destinations", async () => {
+    expect((await updateNotificationPreferencesAction({ email_notifications_email: "other@example.org" })).success).toBe(false);
+    query.single.mockResolvedValueOnce({ data: { weekly_email_enabled: false } });
+    expect((await updateNotificationPreferencesAction({ weekly_email_enabled: false })).success).toBe(true);
   });
 });
 
-describe("Weekly Report Cron API Route (/api/reports/cron)", () => {
-  it("rejects unauthorized requests without valid bearer token", async () => {
-    const { POST } = await import("../app/api/reports/cron/route");
-    const req = new Request("http://localhost:3000/api/reports/cron", {
-      method: "POST",
-      headers: {},
-    });
-    const res = await POST(req as any);
-    expect(res.status).toBe(401);
-    const body = await res.json();
-    expect(body.error).toContain("Unauthorized");
+describe("Cron", () => {
+  const request = (secret: string) => new Request("https://example.org", { headers: { authorization: "Bearer " + secret } });
+  it("rejects missing configuration and the previous default", async () => {
+    vi.stubEnv("CRON_SECRET", undefined);
+    expect((await POST(request("tradelens-cron-secret-dev"))).status).toBe(401);
   });
-
-  it("accepts authorized requests with valid CRON_SECRET bearer token", async () => {
-    const { POST } = await import("../app/api/reports/cron/route");
-    const req = new Request("http://localhost:3000/api/reports/cron", {
-      method: "POST",
-      headers: {
-        authorization: "Bearer tradelens-cron-secret-dev",
-      },
-    });
-    const res = await POST(req as any);
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.status).toBe("success");
-    expect(body.message).toContain("executed successfully");
+  it("reports an unavailable scheduler honestly", async () => {
+    vi.stubEnv("CRON_SECRET", "a".repeat(32));
+    vi.stubEnv("ANALYTICS_SERVICE_KEY", "");
+    expect((await POST(request("a".repeat(32)))).status).toBe(503);
+    vi.unstubAllEnvs();
   });
 });

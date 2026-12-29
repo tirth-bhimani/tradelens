@@ -1,3 +1,5 @@
+import { consumeRequest } from "@/lib/security/rate-limiter";
+import { bodyError, readBody } from "@/lib/security/request";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeCsvContent, validateCsvFileMeta } from "@/lib/trades/csv-sanitizer";
@@ -6,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,
@@ -19,10 +21,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const formData = await req.formData();
+    if (!await consumeRequest(supabase, "upload")) {
+      return NextResponse.json({ error: "Upload limit reached" }, { status: 429 });
+    }
+    let formData;
+    try {
+      formData = await (await readBody(req, 26 * 1024 * 1024)).formData();
+    } catch (error) {
+      return bodyError(error);
+    }
     const file = formData.get("file") as File | null;
 
-    if (!file) {
+    if (!(file instanceof File) || file.name.length > 255 || /[\\/\r\n]/.test(file.name)) {
       return NextResponse.json(
         { error: "No file was provided in the upload request." },
         { status: 400 }
@@ -43,6 +53,9 @@ export async function POST(req: NextRequest) {
 
     // 2. Read and sanitize against CSV Formula Injection (CWE-1236)
     const rawText = await file.text();
+    if (rawText.includes("\0") || rawText.includes("\uFFFD") || !rawText.includes(",")) {
+      return NextResponse.json({ error: "Expected a UTF-8 comma-separated file." }, { status: 400 });
+    }
     const { sanitized, flaggedCount } = sanitizeCsvContent(rawText);
 
     const importId = crypto.randomUUID();
@@ -53,13 +66,12 @@ export async function POST(req: NextRequest) {
     const { error: storageError } = await supabase.storage
       .from("trade-imports")
       .upload(storagePath, fileBuffer, {
-        contentType: "text/csv; charset=utf-8",
+        contentType: "text/csv",
         upsert: false,
       });
 
     if (storageError) {
-      // In local dev without local storage daemon running, log and allow fallback for testing
-      console.warn("Storage upload notice:", storageError.message);
+      return NextResponse.json({ error: "Could not store file." }, { status: 503 });
     }
 
     // 4. Record entry in public.imports table
@@ -90,8 +102,8 @@ export async function POST(req: NextRequest) {
       .select()
       .single();
 
-    if (dbError) {
-      console.error("Database import insertion failed:", dbError);
+    if (dbError || !importRecord) {
+      await supabase.storage.from("trade-imports").remove([storagePath]);
       return NextResponse.json(
         { error: "Failed to record trade import. Please try again later." },
         { status: 500 }
@@ -108,7 +120,6 @@ export async function POST(req: NextRequest) {
       uploadedAt: importRecord?.created_at || new Date().toISOString(),
     });
   } catch (err) {
-    console.error("Upload handler caught unexpected exception:", err);
     return NextResponse.json(
       { error: "An error occurred while processing the upload. Please try again." },
       { status: 500 }

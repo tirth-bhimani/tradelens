@@ -21,7 +21,7 @@ from app.ai.schemas import (
     SuggestedRuleRecommendation,
 )
 from app.main import app
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 client = TestClient(app)
 

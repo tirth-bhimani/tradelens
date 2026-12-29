@@ -4,6 +4,7 @@ const isDev = process.env.NODE_ENV === "development" || process.argv.includes("d
 const nextConfig = {
   // Isolate dev server build artifacts from production next build so running dev server never corrupts
   distDir: isDev ? ".next-dev" : ".next",
+  poweredByHeader: false,
   reactStrictMode: true,
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
@@ -13,6 +14,7 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: [
+          ...(!isDev ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
           {
             key: "X-Frame-Options",
             value: "DENY",
@@ -23,7 +25,7 @@ const nextConfig = {
           },
           {
             key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
+            value: "no-referrer",
           },
           {
             key: "Permissions-Policy",

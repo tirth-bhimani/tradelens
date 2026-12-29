@@ -35,7 +35,7 @@ export function EquityChart({
     return (
       <div
         style={{ height }}
-        className="flex flex-col items-center justify-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded p-6"
+        className="flex flex-col items-center justify-center text-ui text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded p-6"
       >
         <span>No trading points recorded in this timeframe</span>
       </div>
@@ -102,7 +102,7 @@ export function EquityChart({
       data-testid="equity-chart"
     >
       {/* Top status bar tooltip display when hovering */}
-      <div className="flex flex-wrap items-center justify-between text-xs pb-2 border-b border-slate-100 dark:border-slate-800/80 mb-2 min-h-[28px] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between text-ui pb-2 border-b border-slate-100 dark:border-slate-800/80 mb-2 min-h-[28px] tabular-nums">
         {activePoint ? (
           <>
             <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-300">
@@ -110,7 +110,7 @@ export function EquityChart({
                 {activePoint.date}
               </span>
               {activePoint.symbol && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-caption text-slate-600 dark:text-slate-300">
                   {activePoint.symbol}
                 </span>
               )}
@@ -148,7 +148,7 @@ export function EquityChart({
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-between w-full text-slate-500 dark:text-slate-400 text-[11px]">
+          <div className="flex items-center justify-between w-full text-slate-500 dark:text-slate-400 text-caption">
             <span>Hover or drag along the curve for trade-by-trade audit</span>
             <span className="text-slate-400 dark:text-slate-500">
               High-Water Mark: {formatCurrencyINR(data[data.length - 1]?.peakPnl ?? 0)}
@@ -168,12 +168,12 @@ export function EquityChart({
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop
               offset="0%"
-              stopColor={isOverallPositive ? "#10b981" : "#f43f5e"}
+              stopColor={isOverallPositive ? "var(--brand)" : "var(--chart-loss)"}
               stopOpacity="0.25"
             />
             <stop
               offset="100%"
-              stopColor={isOverallPositive ? "#10b981" : "#f43f5e"}
+              stopColor={isOverallPositive ? "var(--brand)" : "var(--chart-loss)"}
               stopOpacity="0.0"
             />
           </linearGradient>
@@ -194,7 +194,7 @@ export function EquityChart({
             <text
               x={width - padding.right + 8}
               y={y + 3.5}
-              className="fill-slate-400 dark:fill-slate-500 text-[10px] font-mono tabular-nums select-none"
+              className="fill-slate-400 dark:fill-slate-500 text-caption tabular-nums select-none"
             >
               {formatIndianDenomination(val, { precision: 1 })}
             </text>
@@ -219,7 +219,7 @@ export function EquityChart({
         <path
           d={linePath}
           fill="none"
-          stroke={isOverallPositive ? "#10b981" : "#f43f5e"}
+          stroke={isOverallPositive ? "var(--brand)" : "var(--chart-loss)"}
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -249,15 +249,15 @@ export function EquityChart({
               cx={activeCoord.x}
               cy={activeCoord.y}
               r="5"
-              fill={activePoint.netPnl >= 0 ? "#10b981" : "#f43f5e"}
+              fill={activePoint.netPnl >= 0 ? "var(--chart-profit)" : "var(--chart-loss)"}
               className="opacity-40 animate-ping"
             />
             <circle
               cx={activeCoord.x}
               cy={activeCoord.y}
               r="4"
-              fill={activePoint.netPnl >= 0 ? "#10b981" : "#f43f5e"}
-              stroke="#ffffff"
+              fill={activePoint.netPnl >= 0 ? "var(--chart-profit)" : "var(--chart-loss)"}
+              stroke="var(--surface)"
               strokeWidth="1.5"
             />
           </g>
