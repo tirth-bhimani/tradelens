@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, DragEvent, ChangeEvent } from "react";
-import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, ShieldAlert, FileText, ArrowRight, X } from "lucide-react";
+import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, ShieldAlert, FileText, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { validateCsvFileMeta } from "@/lib/trades/csv-sanitizer";
 import { processImportBatch } from "@/lib/trades/actions";
@@ -19,10 +19,14 @@ interface UploadResult {
 interface FileDropzoneProps {
   onUploadSuccess?: (result: UploadResult) => void;
   onImportProcessed?: (record: ImportRecord, summary: IngestionSummary) => void;
+  onProcessingError?: () => void;
+  onUploadingChange?: (uploading: boolean) => void;
   className?: string;
 }
 
-export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "" }: FileDropzoneProps) {
+export function FileDropzone({
+  onUploadSuccess, onImportProcessed, onProcessingError, onUploadingChange, className = "",
+}: FileDropzoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatusText, setUploadStatusText] = useState("Uploading & Sanitizing Tradebook...");
@@ -66,10 +70,12 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       handleFileSelection(e.target.files[0]);
+      e.target.value = "";
     }
   };
 
   const handleFileSelection = (file: File) => {
+    if (isUploading) return;
     setErrorMsg(null);
     setSuccessData(null);
     setSummaryData(null);
@@ -91,6 +97,7 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
 
   const startUpload = async (file: File) => {
     setIsUploading(true);
+    onUploadingChange?.(true);
     setUploadProgress(15);
     setUploadStatusText("Uploading & Sanitizing Tradebook...");
     setErrorMsg(null);
@@ -98,12 +105,11 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
     const formData = new FormData();
     formData.append("file", file);
 
+    const progressTimer = setInterval(() => {
+      setUploadProgress((prev) => Math.min(80, prev + 15));
+    }, 120);
+    let stored = false;
     try {
-      // Step 1: Upload to storage
-      const progressTimer = setInterval(() => {
-        setUploadProgress((prev) => (prev >= 80 ? 80 : prev + 15));
-      }, 120);
-
       const response = await fetch("/api/trades/upload", {
         method: "POST",
         body: formData,
@@ -111,56 +117,37 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
 
       clearInterval(progressTimer);
 
-      const json = await response.json();
+      const json = await response.json().catch(() => null);
 
-      if (!response.ok) {
-        throw new Error(json.error || `Upload failed with HTTP ${response.status}`);
+      if (!response.ok || !json?.importId) {
+        throw new Error(json?.error || "Upload could not be confirmed. Refresh the page and try again.");
       }
 
+      stored = true;
       setUploadProgress(90);
       setUploadStatusText("Validating and deduplicating trades...");
 
-
-      // Step 2: Trigger Task 6 Ingestion & Deduplication
       const { summary, importRecord, error: batchError } = await processImportBatch(json.importId);
 
-      if (batchError) {
-        throw new Error(batchError);
+      if (!summary || !importRecord) {
+        throw new Error(batchError || "Check Upload History before uploading again.");
       }
 
       setSuccessData(json);
       setUploadProgress(100);
-
-      if (summary) {
-        setSummaryData(summary);
-        setIsModalOpen(true); // Auto-open summary modal
-      }
-
-      if (onImportProcessed && (importRecord || summary)) {
-        const finalRecord: ImportRecord = importRecord || {
-          id: json.importId,
-          user_id: summary?.user_id || "",
-          broker: summary?.broker || "GENERAL",
-          file_name: summary?.file_name || file.name,
-          status: summary?.status || "completed",
-          total_rows: summary?.total_rows || 0,
-          imported_rows: summary?.imported_rows || 0,
-          skipped_rows: summary?.skipped_rows || 0,
-          error_report: summary?.error_report || [],
-          created_at: new Date().toISOString(),
-        };
-        onImportProcessed(finalRecord, summary!);
-      }
-
-      if (onUploadSuccess) {
-        onUploadSuccess(json);
-      }
+      setSummaryData(summary);
+      setIsModalOpen(true);
+      onImportProcessed?.(importRecord, summary);
+      onUploadSuccess?.(json);
     } catch (err) {
+      if (stored) onProcessingError?.();
       const message = err instanceof Error ? err.message : "Failed to upload file.";
       setErrorMsg(message);
       setSelectedFile(null);
     } finally {
+      clearInterval(progressTimer);
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
@@ -187,12 +174,13 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
       <input
         ref={fileInputRef}
         type="file"
+        disabled={isUploading}
         accept=".csv,text/csv"
         className="hidden"
         onChange={handleFileInputChange}
       />
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         {/* State 1: Success Banner & Metadata */}
         {successData && (
           <motion.div
@@ -266,6 +254,7 @@ export function FileDropzone({ onUploadSuccess, onImportProcessed, className = "
         {errorMsg && !isUploading && (
           <motion.div
             key="error-box"
+            role="alert"
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

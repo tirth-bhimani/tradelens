@@ -3,6 +3,7 @@ import { bodyError, readBody } from "@/lib/security/request";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeCsvContent, validateCsvFileMeta } from "@/lib/trades/csv-sanitizer";
+import { JOURNAL_UNAVAILABLE, journalReady } from "@/lib/trades/journal";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,10 @@ export async function POST(req: NextRequest) {
     const rawText = await file.text();
     if (rawText.includes("\0") || rawText.includes("\uFFFD") || !rawText.includes(",")) {
       return NextResponse.json({ error: "Expected a UTF-8 comma-separated file." }, { status: 400 });
+    }
+    // Avoid leaving an unprocessable CSV and an "uploaded" row during a worker outage.
+    if (!await journalReady()) {
+      return NextResponse.json({ error: JOURNAL_UNAVAILABLE }, { status: 503 });
     }
     const { sanitized, flaggedCount } = sanitizeCsvContent(rawText);
 

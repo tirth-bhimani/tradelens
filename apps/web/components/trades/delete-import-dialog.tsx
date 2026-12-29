@@ -2,7 +2,7 @@
 
 import { useHydrated } from "@/lib/use-hydrated";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Trash2, X, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,6 +13,7 @@ interface DeleteImportDialogProps {
   onConfirm: () => Promise<void>;
   fileName: string;
   isDeleting: boolean;
+  error?: string | null;
 }
 
 export function DeleteImportDialog({
@@ -21,6 +22,7 @@ export function DeleteImportDialog({
   onConfirm,
   fileName,
   isDeleting,
+  error,
 }: DeleteImportDialogProps) {
   const mounted = useHydrated();
 
@@ -58,6 +60,7 @@ export function DeleteImportDialog({
           exit={{ opacity: 0, scale: 0.96, y: 10 }}
           role="alertdialog"
           aria-modal="true"
+          aria-labelledby="delete-import-title"
           className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-panel border border-slate-200 dark:border-slate-800 shadow-elevated p-6 z-10 space-y-4 my-auto"
         >
           <div className="flex items-start justify-between">
@@ -76,7 +79,7 @@ export function DeleteImportDialog({
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 id="delete-import-title" className="text-base font-bold text-slate-900 dark:text-white">
               Delete Import Run?
             </h3>
             <p className="text-ui text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -89,6 +92,8 @@ export function DeleteImportDialog({
               </span>
             </div>
           </div>
+
+          {error && <p role="alert" className="text-ui text-rose-700 dark:text-rose-300">{error}</p>}
 
           <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             <button

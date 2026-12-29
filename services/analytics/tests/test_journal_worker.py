@@ -1,6 +1,6 @@
 """Use only a disposable migrated database with the Supabase auth fixture."""
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import psycopg
@@ -45,6 +45,49 @@ def pair(uid, batches):
         assert result["imported_rows"] == int(i < 2)
 
 
+def test_journal_offline_without_worker(client, caplog):
+    identity = {"user_id": str(uuid4()), "import_id": str(uuid4())}
+    csv = {"file_name": "private.csv", "content": "date,symbol,type,qty,price\n2024-03-01,TCS,BUY,1,10"}
+    for path, payload in (("ready", {}), ("commit", {**identity, **csv}), ("remove", identity)):
+        result = client.post("/api/v1/trades/" + path, json=payload)
+        assert result.status_code == 503
+        assert result.json() == {"detail": "Journal unavailable"}
+    assert "WORKER_DATABASE_URL" in caplog.text
+    assert "private.csv" not in caplog.text
+    assert identity["user_id"] not in caplog.text
+
+
+def test_journal_requires_verified_tls_in_production(client, monkeypatch, caplog):
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "worker_database_url", "postgresql://worker:private@localhost/db?sslmode=require")
+    response = client.post("/api/v1/trades/ready")
+    assert response.status_code == 503
+    assert "verify-full" in caplog.text
+    assert "private" not in caplog.text + response.text
+
+
+def test_import_and_delete_through_api(journal, client):
+    url, uid, batches = journal
+    identity = {"user_id": str(uid), "import_id": str(batches[0])}
+    assert client.post("/api/v1/trades/ready").json() == {"ready": True}
+    result = client.post("/api/v1/trades/commit", json={
+        **identity, "file_name": "pair.csv",
+        "content": ("Date,Time,Symbol,Buy/Sell,Qty,Price\n"
+                    "2026-10-14,09:30,TCS,BUY,1,100\n"
+                    "2026-10-14,10:30,TCS,SELL,1,105\n"),
+    })
+    assert result.status_code == 200
+    assert result.json()["imported_rows"] == 2
+    with psycopg.connect(url) as db:
+        assert db.execute("SELECT gross_pnl FROM trades WHERE user_id=%s", (uid,)).fetchall() == [(5,)]
+        removed = client.post("/api/v1/trades/remove", json=identity)
+        assert removed.json() == {"closed": 0}
+        assert db.execute("SELECT id FROM trades WHERE user_id=%s", (uid,)).fetchall() == []
+        assert db.execute("SELECT id FROM raw_fills WHERE user_id=%s", (uid,)).fetchall() == []
+        remaining = db.execute("SELECT id FROM imports WHERE user_id=%s", (uid,)).fetchall()
+        assert {row[0] for row in remaining} == set(batches[1:])
+
+
 def test_replay(journal):
     url, uid, batches = journal
     pair(uid, batches)
@@ -60,7 +103,7 @@ def test_replay(journal):
 def test_dispatch(journal, monkeypatch):
     url, uid, batches = journal
     pair(uid, batches)
-    now = datetime(2024, 3, 3, 12, tzinfo=timezone.utc)
+    now = datetime(2024, 3, 3, 12, tzinfo=UTC)
     calls = []
 
     def deliver(**kwargs):

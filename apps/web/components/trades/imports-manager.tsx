@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, FileSpreadsheet, ShieldCheck, Check } from "lucide-react";
 import { FileDropzone } from "./file-dropzone";
@@ -15,6 +15,9 @@ interface ImportsManagerProps {
 export function ImportsManager({ initialImports, importsError }: ImportsManagerProps) {
   const router = useRouter();
   const [imports, setImports] = useState<ImportRecord[]>(initialImports);
+  const [uploading, setUploading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [lastHistoryAction, setLastHistoryAction] = useState("");
 
   const [previous, setPrevious] = useState(initialImports);
   if (previous !== initialImports) {
@@ -38,6 +41,7 @@ export function ImportsManager({ initialImports, importsError }: ImportsManagerP
   };
 
   const handleDeleteImport = (id: string) => {
+    setLastHistoryAction("delete-" + id);
     setImports((prev) => prev.filter((i) => i.id !== id));
     router.refresh();
   };
@@ -48,13 +52,18 @@ export function ImportsManager({ initialImports, importsError }: ImportsManagerP
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Dropzone */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="p-6 surface-panel space-y-4">
+          <div className="p-6 surface-panel space-y-4" inert={retrying}>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <FileSpreadsheet className="w-4 h-4 text-accent" />
               <span>Upload Tradebook CSV</span>
             </h2>
 
-            <FileDropzone onImportProcessed={handleImportProcessed} />
+            <FileDropzone
+              key={lastHistoryAction}
+              onImportProcessed={handleImportProcessed}
+              onProcessingError={() => router.refresh()}
+              onUploadingChange={setUploading}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-ui text-slate-600 dark:text-slate-400">
               <div className="flex items-start space-x-2">
@@ -113,7 +122,7 @@ export function ImportsManager({ initialImports, importsError }: ImportsManagerP
       </div>
 
       {/* Import History Table Section */}
-      <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+      <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800" inert={uploading}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Clock className="w-4 h-4 text-slate-400" />
@@ -130,7 +139,15 @@ export function ImportsManager({ initialImports, importsError }: ImportsManagerP
           </div>
         )}
 
-        <ImportHistoryTable imports={imports} onDeleteImport={handleDeleteImport} />
+        <ImportHistoryTable
+          imports={imports}
+          onDeleteImport={handleDeleteImport}
+          onRetryingChange={setRetrying}
+          onImportProcessed={(record, summary) => {
+            setLastHistoryAction("retry-" + record.id);
+            handleImportProcessed(record, summary);
+          }}
+        />
       </div>
     </div>
   );

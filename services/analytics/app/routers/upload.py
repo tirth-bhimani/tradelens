@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Annotated, Any
 from uuid import UUID
-from app.journal import commit_import
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
+from app.journal import JournalConfigurationError, check_journal_ready, commit_import
 from app.models.fills import ParseCsvRequest, ParseResult
 from app.parsers import detect_broker, parse_tradebook_csv
 from app.security.sanitizer import MAX_FILE_SIZE_BYTES, sanitize_csv_stream
 
 router = APIRouter(prefix="/api/v1/trades", tags=["trades"])
+logger = logging.getLogger(__name__)
 
 
 class CsvValidationRequest(BaseModel):
@@ -26,9 +30,9 @@ class CsvValidationResponse(BaseModel):
     file_name: str
     total_lines: int
     flagged_formulas: int
-    sanitized_preview: Optional[str] = None
-    detected_broker: Optional[str] = "UNKNOWN"
-    details: Optional[dict[str, Any]] = None
+    sanitized_preview: str | None = None
+    detected_broker: str | None = "UNKNOWN"
+    details: dict[str, Any] | None = None
 
 
 @router.post(
@@ -81,7 +85,7 @@ async def validate_csv(payload: CsvValidationRequest) -> CsvValidationResponse:
     response_model=CsvValidationResponse,
     summary="Stream upload CSV file directly for sanitization",
 )
-async def upload_csv_stream(file: UploadFile = File(...)) -> CsvValidationResponse:
+async def upload_csv_stream(file: Annotated[UploadFile, File()]) -> CsvValidationResponse:
     """Stream an uploaded file directly through memory-efficient sanitization."""
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
@@ -157,20 +161,38 @@ class BatchIdentity(BaseModel):
     import_id: UUID
 
 
+@contextmanager
+def journal_errors() -> Iterator[None]:
+    try:
+        yield
+    except JournalConfigurationError as exc:
+        logger.error("Journal unavailable. %s", exc)
+        raise HTTPException(503, "Journal unavailable") from None
+    except ValueError:
+        raise HTTPException(409, "Journal transaction rejected") from None
+    except Exception as exc:  # noqa: BLE001 - Keep credentials and private rows out of server tracebacks.
+        logger.error("Journal unavailable (%s, SQLSTATE %s). Check worker connection and migrations.",
+                     type(exc).__name__, getattr(exc, "sqlstate", None))
+        raise HTTPException(503, "Journal unavailable") from None
+
+
+@router.post("/ready")
+def ready() -> dict[str, bool]:
+    with journal_errors():
+        check_journal_ready()
+    return {"ready": True}
+
+
 @router.post("/commit")
 def commit(payload: ParseCsvRequest) -> dict[str, Any]:
     if not payload.user_id or not payload.import_id:
         raise HTTPException(400, "Missing batch identity")
     parsed = parse_payload(payload)
-    try:
+    with journal_errors():
         return commit_import(payload.user_id, payload.import_id, parsed)
-    except Exception:
-        raise HTTPException(503, "Journal transaction failed") from None
 
 
 @router.post("/remove")
 def remove(payload: BatchIdentity) -> dict[str, Any]:
-    try:
+    with journal_errors():
         return commit_import(payload.user_id, payload.import_id, None)
-    except Exception:
-        raise HTTPException(503, "Journal transaction failed") from None

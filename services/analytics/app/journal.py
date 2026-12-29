@@ -8,25 +8,47 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from app.core.config import settings
-from app.engine.pairing import FifoPairingEngine
 from app.engine.charges import StatutoryChargesEngine
+from app.engine.pairing import FifoPairingEngine
 from app.models.fills import ParseResult, RawFillCreate
+
+
+class JournalConfigurationError(RuntimeError):
+    """Static operator guidance, safe to log without connection details."""
 
 
 @contextmanager
 def worker():
     if not settings.worker_database_url:
-        raise RuntimeError("Journal worker database unavailable")
+        raise JournalConfigurationError("Set WORKER_DATABASE_URL on analytics")
     if settings.environment == "production":
         options = psycopg.conninfo.conninfo_to_dict(settings.worker_database_url)
         if options.get("sslmode") != "verify-full" or not options.get("host"):
-            raise RuntimeError("Worker requires verified database TLS")
+            raise JournalConfigurationError("WORKER_DATABASE_URL requires a hostname and sslmode=verify-full")
     with psycopg.connect(settings.worker_database_url, row_factory=dict_row,
                          connect_timeout=5, prepare_threshold=None) as db:
         db.execute("SET LOCAL ROLE tradelens_worker")
         db.execute("SET LOCAL TIME ZONE 'Asia/Kolkata'")
         db.execute("SET LOCAL statement_timeout='30s'")
         yield db
+
+
+def check_journal_ready() -> None:
+    """Check the real worker login, migration and write grants without reading trader data."""
+    with worker() as db:
+        db.execute("SELECT entry_execution, exit_execution FROM public.trades LIMIT 0")
+        grants = db.execute("""
+            SELECT bool_and(has_table_privilege(table_name, privilege)) AS ready
+            FROM (VALUES
+                ('public.imports', 'SELECT,UPDATE,DELETE'),
+                ('public.raw_fills', 'SELECT,INSERT,DELETE'),
+                ('public.trades', 'SELECT,INSERT,DELETE'),
+                ('public.stats_snapshots', 'DELETE')
+            ) AS required(table_name, privileges)
+            CROSS JOIN unnest(string_to_array(privileges, ',')) AS privilege
+        """).fetchone()
+        if not grants["ready"]:
+            raise JournalConfigurationError("Check tradelens_worker grants against the journal migration")
 
 
 def lock_journal(db, uid: UUID) -> None:

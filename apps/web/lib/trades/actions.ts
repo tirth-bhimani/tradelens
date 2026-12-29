@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { analyticsRequest } from "@/lib/security/analytics";
+import { JOURNAL_UNAVAILABLE, journalRequest } from "./journal";
 import { isUuid } from "@/lib/security/validation";
 import { clearImports } from "@/lib/privacy/storage";
 import { consumeRequest } from "@/lib/security/rate-limiter";
@@ -121,9 +121,10 @@ export async function deleteImport(importId: string): Promise<{
       .eq("id", importId).eq("user_id", user.id).single();
     if (error || !owned) return { success: false, error: "Import unavailable." };
 
-    const removed = await analyticsRequest("/api/v1/trades/remove", {
+    const removed = await journalRequest("remove", {
       user_id: user.id, import_id: importId,
-    }, 60000);
+    });
+    if (!removed) return { success: false, error: JOURNAL_UNAVAILABLE };
     if (!removed.ok) return { success: false, error: "Journal deletion failed." };
     const cleanup = await supabase.storage.from("trade-imports").remove([user.id + "/" + importId + ".csv"]);
     if (cleanup.error) return { success: false, error: "Journal updated but file cleanup failed. Contact support." };
@@ -187,16 +188,19 @@ export async function processImportBatch(
     if (fileBlob.size > 25 * 1024 * 1024) return { error: "File too large." };
     const csvContent = await fileBlob.text();
     if (csvContent.includes("\0")) return { error: "Invalid CSV." };
-    const response = await analyticsRequest("/api/v1/trades/commit", {
+    const response = await journalRequest("commit", {
       file_name: importRec.file_name,
       content: csvContent,
       custom_mapping: customMapping || null,
       import_id: importId,
       user_id: user.id,
-    }, 60000);
+    });
+    if (!response) return { error: JOURNAL_UNAVAILABLE + " Check Upload History before uploading again." };
     if (!response.ok) return { error: "Unable to commit the tradebook. Check the imports page before retrying." };
     const record: ImportRecord = await response.json();
-    if (record.id !== importId || record.user_id !== user.id || record.status !== "completed") {
+    if (record.id !== importId || record.user_id !== user.id) return { error: "Invalid import response." };
+    if (record.status !== "completed") {
+      revalidatePath("/imports");
       return { error: "No valid trades were imported. Check your CSV format." };
     }
     const summary: IngestionSummary = {

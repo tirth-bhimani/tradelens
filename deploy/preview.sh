@@ -3,6 +3,9 @@ set -euo pipefail
 export NEXT_PUBLIC_APP_URL="${RENDER_EXTERNAL_URL:?Missing Render origin}"
 export ANALYTICS_SERVICE_URL=http://127.0.0.1:8000
 export ANALYTICS_SERVICE_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+if [[ -z "${WORKER_DATABASE_URL:-}" ]]; then
+  echo "CSV import and deletion unavailable. Set WORKER_DATABASE_URL per deploy/RENDER.md." >&2
+fi
 children=()
 cleanup() {
   for pid in "${children[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done

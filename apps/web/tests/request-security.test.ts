@@ -24,7 +24,10 @@ function session(user: object | null) {
   } as any);
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("HTTP boundaries", () => {
   it.each(["/settings/data", "/coach/consent", "/rules", "/reports", "/tilt-autopsy", "/insights"])(
@@ -80,6 +83,8 @@ describe("HTTP boundaries", () => {
   });
 
   it("does not claim a successful upload when storage refuses the file", async () => {
+    vi.stubEnv("ANALYTICS_SERVICE_KEY", "a".repeat(32));
+    vi.stubGlobal("fetch", async () => Response.json({ ready: true }));
     const from = vi.fn().mockReturnValue({ upload: async () => ({ error: { message: "internal" } }) });
     vi.mocked(createClient).mockResolvedValue({
       rpc: async () => ({ data: true }),
@@ -89,6 +94,7 @@ describe("HTTP boundaries", () => {
     const form = new FormData();
     form.set("file", new File(["symbol,price\nA,1"], "fills.csv", { type: "text/csv" }));
     const res = await upload(new NextRequest(site, { method: "POST", body: form }));
+    expect(from).toHaveBeenCalledWith("trade-imports");
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain("internal");
   });

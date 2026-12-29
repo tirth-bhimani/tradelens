@@ -7,7 +7,7 @@ from app.main import app
 def test_auth_before_parsing(monkeypatch):
     with TestClient(app) as public:
         assert public.get("/healthz").status_code == 200
-        for route in ["reports/weekly/send", "ai/insights", "rules/translate", "trades/parse-csv"]:
+        for route in ["reports/weekly/send", "ai/insights", "rules/translate", "trades/parse-csv", "trades/ready"]:
             assert public.post("/api/v1/" + route, content="invalid").status_code == 401
         monkeypatch.setattr(settings, "analytics_service_key", "")
         assert public.post("/api/v1/reports/weekly/send").status_code == 401
