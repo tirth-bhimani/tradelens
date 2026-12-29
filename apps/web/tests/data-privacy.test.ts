@@ -10,10 +10,14 @@ import {
 } from "../lib/privacy/export-generator";
 import { deleteAccountAction } from "../lib/privacy/deletion-actions";
 
+const rpc = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
 // Mock Supabase Server client for testing deletion actions
 vi.mock("@/lib/supabase/server", () => {
   return {
     createClient: () => ({
+      rpc,
       auth: {
         getUser: vi.fn().mockResolvedValue({
           data: {
@@ -24,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => {
       },
       storage: {
         from: () => ({
-          list: vi.fn().mockResolvedValue({ data: [{ name: "import1.csv" }] }),
+          list: vi.fn().mockResolvedValueOnce({ data: [{ id: "file", name: "import1.csv" }] }).mockResolvedValue({ data: [] }),
           remove: vi.fn().mockResolvedValue({ data: [] }),
         }),
       },
@@ -156,4 +160,11 @@ describe("DPDP Act Account Deletion Action", () => {
     expect(res.success).toBe(true);
     expect(res.error).toBeNull();
   });
+});
+
+it("does not claim account erasure on RPC failure", async () => {
+  rpc.mockResolvedValueOnce({ error: { message: "database details" } });
+  const result = await deleteAccountAction("DELETE MY ACCOUNT");
+  expect(result.success).toBe(false);
+  expect(result.error).not.toContain("database details");
 });

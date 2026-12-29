@@ -30,57 +30,6 @@ let cachedData: MarketTickerItem[] | null = null;
 let lastFetchTime = 0;
 const CACHE_TTL_MS = 15000; // 15 seconds
 
-const FALLBACK_INDICES: MarketTickerItem[] = [
-  {
-    symbol: "NIFTY 50",
-    price: "22,721.95",
-    change: "+201.55",
-    changePercent: "+0.89%",
-    isPositive: true,
-    rawPrice: 22721.95,
-  },
-  {
-    symbol: "SENSEX",
-    price: "73,033.78",
-    change: "+561.48",
-    changePercent: "+0.77%",
-    isPositive: true,
-    rawPrice: 73033.78,
-  },
-  {
-    symbol: "BANK NIFTY",
-    price: "55,481.05",
-    change: "+224.45",
-    changePercent: "+0.41%",
-    isPositive: true,
-    rawPrice: 55481.05,
-  },
-  {
-    symbol: "NIFTY IT",
-    price: "29,830.10",
-    change: "+182.30",
-    changePercent: "+0.61%",
-    isPositive: true,
-    rawPrice: 29830.1,
-  },
-  {
-    symbol: "NIFTY MIDCAP 100",
-    price: "59,459.20",
-    change: "+310.40",
-    changePercent: "+0.52%",
-    isPositive: true,
-    rawPrice: 59459.2,
-  },
-  {
-    symbol: "INDIA VIX",
-    price: "14.12",
-    change: "-0.26",
-    changePercent: "-1.81%",
-    isPositive: false,
-    rawPrice: 14.12,
-  },
-];
-
 async function fetchQuote(config: IndexConfig): Promise<MarketTickerItem | null> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${config.symbol}?interval=1d`;
@@ -91,6 +40,8 @@ async function fetchQuote(config: IndexConfig): Promise<MarketTickerItem | null>
         Accept: "application/json",
       },
       next: { revalidate: 15 },
+      signal: AbortSignal.timeout(4000),
+      redirect: "error",
     });
 
     if (!res.ok) {
@@ -143,11 +94,8 @@ export async function GET() {
     const quotePromises = INDICES_CONFIG.map((cfg) => fetchQuote(cfg));
     const quotes = await Promise.all(quotePromises);
 
-    // Merge quotes with fallback in case individual fetch failed
-    const merged: MarketTickerItem[] = INDICES_CONFIG.map((cfg, idx) => {
-      const fetched = quotes[idx];
-      return fetched || FALLBACK_INDICES[idx] || FALLBACK_INDICES[0];
-    });
+    const merged = quotes.filter((q): q is MarketTickerItem => q !== null);
+    if (!merged.length) return NextResponse.json({ success: false }, { status: 503 });
 
     cachedData = merged;
     lastFetchTime = now;
@@ -158,13 +106,7 @@ export async function GET() {
       source: "live",
       timestamp: now,
     });
-  } catch (error: any) {
-    return NextResponse.json({
-      success: true,
-      data: cachedData || FALLBACK_INDICES,
-      source: "fallback",
-      error: error?.message,
-      timestamp: now,
-    });
+  } catch {
+    return NextResponse.json({ success: false }, { status: 503 });
   }
 }

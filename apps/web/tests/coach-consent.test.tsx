@@ -107,22 +107,17 @@ describe("Coach-Trader Organization & Permission Consent Model (Task 24)", () =>
   });
 
   describe("Consent Action State Transitions", () => {
-    it("validates sample invitation token", async () => {
-      const res = await validateInviteTokenAction(SAMPLE_INVITATION.invite_token);
-      expect(res.error).toBeUndefined();
-      expect(res.invitation).toBeDefined();
-      expect(res.invitation?.coach_name).toContain("Vikram");
+    it("rejects sample invitations outside the UI fixture", async () => {
+      expect((await validateInviteTokenAction(SAMPLE_INVITATION.invite_token)).invitation).toBeUndefined();
+      expect((await acceptCoachConsentAction(SAMPLE_INVITATION.invite_token)).success).toBe(false);
     });
 
-    it("accepts consent and updates status", async () => {
-      const res = await acceptCoachConsentAction(SAMPLE_INVITATION.invite_token);
-      expect(res.success).toBe(true);
-      expect(res.coachName).toContain("Vikram");
+    it("rejects malformed invitation codes", async () => {
+      expect((await validateInviteTokenAction("invalid,code")).error).toBeTruthy();
     });
 
-    it("revokes coach access instantaneously", async () => {
-      const res = await revokeCoachConsentAction("coach-01");
-      expect(res.success).toBe(true);
+    it("does not report revocation without a valid coach ID", async () => {
+      expect((await revokeCoachConsentAction("coach-01")).success).toBe(false);
     });
   });
 });

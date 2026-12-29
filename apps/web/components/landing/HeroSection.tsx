@@ -1,15 +1,17 @@
 "use client";
 
+import Image from "next/image";
+import { MarketTicker } from "./MarketTicker";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { ArrowRight, ShieldCheck, Zap, Activity } from "lucide-react";
+import { ArrowRight, Activity } from "lucide-react";
 import { motion } from "framer-motion";
 import { HeroDashboardGraphic } from "./HeroDashboardGraphic";
 
 const TRADING_SEGMENTS = [
   { name: "Equity Intraday", color: "bg-blue-500" },
   { name: "F&O Index Options", color: "bg-emerald-500" },
-  { name: "Stock Futures", color: "bg-indigo-500" },
+  { name: "Stock Futures", color: "bg-slate-500" },
   { name: "Commodity & MCX", color: "bg-amber-500" },
   { name: "CSV & Excel Ledgers", color: "bg-slate-700" },
 ];
@@ -27,134 +29,15 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-16 sm:pt-14 md:pt-16 md:pb-24 bg-white dark:bg-[#050814] transition-colors duration-200">
-      {/* Background Soft Mesh Ambient */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[550px] bg-gradient-to-tr from-blue-200/25 dark:from-blue-900/25 via-sky-100/20 dark:via-sky-950/15 to-transparent rounded-[30px] blur-3xl pointer-events-none -z-10" />
-
-      {/* ====================================================================
-          TradersJournal Signature Traveling Grid Laser Beams & Spark Impacts
-          ==================================================================== */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden select-none -z-10">
-        {/* Vertical Dotted Grid Lines */}
-        <div
-          className="absolute top-0 bottom-0 left-[8%] w-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to bottom, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-          }}
-        />
-        <div
-          className="absolute top-0 bottom-0 left-[52%] w-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to bottom, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-          }}
-        />
-        <div
-          className="absolute top-0 bottom-0 left-[92%] w-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to bottom, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%)",
-          }}
-        />
-
-        {/* Horizontal Dotted Grid Lines */}
-        <div
-          className="absolute left-0 right-0 top-[18%] h-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to right, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-          }}
-        />
-        <div
-          className="absolute left-0 right-0 top-[54%] h-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to right, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-          }}
-        />
-        <div
-          className="absolute left-0 right-0 top-[82%] h-[1px] opacity-60 dark:opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(to right, rgba(43, 127, 255, 0.25) 0px, rgba(43, 127, 255, 0.25) 5px, transparent 5px, transparent 14px)",
-            maskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%)",
-          }}
-        />
-
-        {/* Intersection Anchor Dots */}
-        <div className="absolute left-[8%] top-[18%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[8%] top-[54%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[8%] top-[82%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[52%] top-[18%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[52%] top-[54%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[52%] top-[82%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[92%] top-[18%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[92%] top-[54%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute left-[92%] top-[82%] w-1.5 h-1.5 rounded-full bg-blue-500/30 -translate-x-1/2 -translate-y-1/2" />
-
-        {/* Traveling Grid Laser Beams */}
-        <div className="hero-grid-beam-track" style={{ top: "18%", width: "44%", ["--beam-delay" as string]: "0s" }}>
-          <div className="hero-grid-beam" />
-        </div>
-        <div className="hero-grid-beam-track" style={{ top: "54%", width: "44%", ["--beam-delay" as string]: "2.8s" }}>
-          <div className="hero-grid-beam" />
-        </div>
-        <div className="hero-grid-beam-track" style={{ top: "82%", width: "44%", ["--beam-delay" as string]: "5.6s" }}>
-          <div className="hero-grid-beam" />
-        </div>
-
-        {/* Impact Explosion Points with Radiating Sparks */}
-        <div className="hero-grid-impact" style={{ left: "52%", top: "18%", ["--beam-delay" as string]: "0s" }}>
-          <span className="hero-grid-impact-flash" />
-          <span className="hero-grid-impact-bubble" />
-          <span className="hero-grid-impact-haze" />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "-5px", ["--dy" as string]: "-15px", ["--size" as string]: "2.6px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "4px", ["--dy" as string]: "-18px", ["--size" as string]: "2.8px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "8px", ["--dy" as string]: "-12px", ["--size" as string]: "2.4px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "-8px", ["--dy" as string]: "-9px", ["--size" as string]: "2.2px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "10px", ["--dy" as string]: "-7px", ["--size" as string]: "2.1px" }} />
-        </div>
-
-        <div className="hero-grid-impact" style={{ left: "52%", top: "54%", ["--beam-delay" as string]: "2.8s" }}>
-          <span className="hero-grid-impact-flash" />
-          <span className="hero-grid-impact-bubble" />
-          <span className="hero-grid-impact-haze" />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "-6px", ["--dy" as string]: "-14px", ["--size" as string]: "2.6px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "3px", ["--dy" as string]: "-19px", ["--size" as string]: "2.9px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "7px", ["--dy" as string]: "-11px", ["--size" as string]: "2.3px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "-7px", ["--dy" as string]: "-10px", ["--size" as string]: "2.1px" }} />
-        </div>
-
-        <div className="hero-grid-impact" style={{ left: "52%", top: "82%", ["--beam-delay" as string]: "5.6s" }}>
-          <span className="hero-grid-impact-flash" />
-          <span className="hero-grid-impact-bubble" />
-          <span className="hero-grid-impact-haze" />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "-5px", ["--dy" as string]: "-16px", ["--size" as string]: "2.7px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "4px", ["--dy" as string]: "-18px", ["--size" as string]: "2.8px" }} />
-          <span className="hero-grid-impact-dot" style={{ ["--dx" as string]: "9px", ["--dy" as string]: "-13px", ["--size" as string]: "2.4px" }} />
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+    <>
+      <section className="home-hero">
+        <div className="hero-layout">
           {/* Left Column: Value Proposition with Motion Stagger */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 space-y-6 text-left"
+            className="hero-copy space-y-6"
           >
             {/* "The Unfair Advantage" Interactive Folder Fan-Out Cards */}
             <div>
@@ -170,7 +53,7 @@ export function HeroSection() {
                 <span className="adv-icon" aria-hidden="true">
                   {/* Fanning Card 1: Replay Engine */}
                   <span
-                    className="adv-card c1 flex flex-col justify-between p-1 bg-gradient-to-br from-blue-950 to-slate-900 border-blue-400/40 text-[6px] text-blue-300 font-mono font-bold"
+                    className="adv-card c1 flex flex-col justify-between p-1 bg-gradient-to-br from-blue-950 to-slate-900 border-blue-400/40 text-[6px] text-blue-300 tabular-nums font-bold"
                   >
                     <span>REPLAY</span>
                     <span className="text-emerald-400">+₹94K</span>
@@ -178,7 +61,7 @@ export function HeroSection() {
 
                   {/* Fanning Card 2: Tilt Autopsy */}
                   <span
-                    className="adv-card c2 flex flex-col justify-between p-1 bg-gradient-to-br from-rose-950 to-slate-900 border-rose-400/40 text-[6px] text-rose-300 font-mono font-bold"
+                    className="adv-card c2 flex flex-col justify-between p-1 bg-gradient-to-br from-rose-950 to-slate-900 border-rose-400/40 text-[6px] text-rose-300 tabular-nums font-bold"
                   >
                     <span>AUTOPSY</span>
                     <span className="text-rose-400">-₹38K</span>
@@ -186,7 +69,7 @@ export function HeroSection() {
 
                   {/* Fanning Card 3: Rule Lab */}
                   <span
-                    className="adv-card c3 flex flex-col justify-between p-1 bg-gradient-to-br from-amber-950 to-slate-900 border-amber-400/40 text-[6px] text-amber-300 font-mono font-bold"
+                    className="adv-card c3 flex flex-col justify-between p-1 bg-gradient-to-br from-amber-950 to-slate-900 border-amber-400/40 text-[6px] text-amber-300 tabular-nums font-bold"
                   >
                     <span>70/30</span>
                     <span className="text-emerald-400">ALPHA</span>
@@ -194,7 +77,7 @@ export function HeroSection() {
 
                   {/* Fanning Card 4: Sec 288B Tax */}
                   <span
-                    className="adv-card c4 flex flex-col justify-between p-1 bg-gradient-to-br from-emerald-950 to-slate-900 border-emerald-400/40 text-[6px] text-emerald-300 font-mono font-bold"
+                    className="adv-card c4 flex flex-col justify-between p-1 bg-gradient-to-br from-emerald-950 to-slate-900 border-emerald-400/40 text-[6px] text-emerald-300 tabular-nums font-bold"
                   >
                     <span>TAX 288B</span>
                     <span className="text-sky-300">0% ERR</span>
@@ -240,19 +123,18 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.5 }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.14]"
+              className="hero-title"
             >
               <span>Stop trading on emotion.</span> <br />
-              <span className="text-slate-800 dark:text-slate-100">The #1 platform to </span>
-              <span className="inline-flex min-w-[7.5ch] h-[1.12em] overflow-hidden align-baseline">
+              <span className="text-slate-800 dark:text-slate-100">The #1 platform to </span><br />
+              <span className="hero-action">
                 <span
                   key={wordIndex}
-                  className="hero-rotating-word text-[#2b7fff] dark:text-[#387ed1]"
+                  className="hero-rotating-word"
                 >
                   {ROTATING_WORDS[wordIndex]}
                 </span>
               </span>
-              <br className="hidden sm:inline" />
               <span className="text-slate-800 dark:text-slate-100"> your trades.</span>
             </motion.h1>
 
@@ -261,7 +143,7 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25, duration: 0.5 }}
-              className="text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed"
+              className="hero-description"
             >
               Import your Zerodha, Groww, AngelOne, or Dhan tradebook. Uncover the exact rupee cost of revenge entries, overtrading, and tilt with forensic precision. Replay rules with 70/30 out-of-sample rigor.
             </motion.p>
@@ -271,11 +153,11 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.5 }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1"
+              className="hero-buttons"
             >
               <Link
                 href="/signup"
-                className="hero-kiro-btn-cta text-sm"
+                className="button-primary text-sm"
               >
                 <span>Import Tradebook Free</span>
                 <ArrowRight className="w-4 h-4" />
@@ -283,7 +165,7 @@ export function HeroSection() {
 
               <Link
                 href="#leaks"
-                className="hero-kiro-btn-outline text-sm"
+                className="button-outline text-sm"
               >
                 <span>Audit 4 Deadly Leaks</span>
               </Link>
@@ -294,7 +176,7 @@ export function HeroSection() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.45, duration: 0.6 }}
-              className="pt-5 border-t border-slate-200/80 dark:border-slate-800/80"
+              className="hero-segments"
             >
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5 uppercase tracking-wider">
                 Indian Broker &amp; Exchange Ingestion
@@ -303,7 +185,7 @@ export function HeroSection() {
                 {TRADING_SEGMENTS.map((seg) => (
                   <span
                     key={seg.name}
-                    className="px-2.5 py-1 rounded-[4px] bg-slate-50 dark:bg-[#0c111c] border border-slate-200 dark:border-slate-800 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                    className="px-2.5 py-1 rounded-small bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${seg.color}`} /> {seg.name}
                   </span>
@@ -312,24 +194,26 @@ export function HeroSection() {
             </motion.div>
           </motion.div>
 
-          {/* Right Column: Hero Dashboard Graphic with Ambient Floating Badges */}
-          <div className="lg:col-span-6 relative flex items-center justify-center">
-            {/* Top-Right Floating Telemetry Badge */}
-            <div className="hidden sm:flex absolute -top-5 right-2 z-20 items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-white text-xs font-semibold shadow-xl backdrop-blur-md animate-float">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>70/30 OOS Replay Verified</span>
-            </div>
-
-            {/* Bottom-Left Floating Forensic Tilt Badge */}
-            <div className="hidden sm:flex absolute -bottom-5 left-2 z-20 items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-blue-500/40 text-blue-200 text-xs font-semibold shadow-xl backdrop-blur-md animate-float-delayed">
-              <Activity className="w-3.5 h-3.5 text-[#2b7fff]" />
-              <span>Forensic Cascade Intercept Active</span>
-            </div>
-
-            <HeroDashboardGraphic />
+          <div className="hero-scene" aria-hidden="true">
+            <Image src="/trading-studio.png" alt="" width={1024} height={1024}
+              sizes="(min-width: 960px) 58vw, 100vw" preload />
           </div>
         </div>
+      </section>
+      <MarketTicker />
+      <div id="features" className="terminal-preview">
+        <div className="terminal-status">
+          <div className="inline-flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>70/30 OOS Replay Verified</span>
+          </div>
+          <div className="inline-flex items-center gap-2">
+            <Activity className="w-3.5 h-3.5 text-accent" />
+            <span>Forensic Cascade Intercept Active</span>
+          </div>
+        </div>
+        <HeroDashboardGraphic />
       </div>
-    </section>
+    </>
   );
 }

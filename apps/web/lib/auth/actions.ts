@@ -1,5 +1,6 @@
 "use server";
 
+import { safeDestination } from "./redirect";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -23,29 +24,51 @@ export async function loginWithEmail(
   const password = formData.get("password") as string;
   const rawRedirect = (formData.get("redirectTo") as string) || "/dashboard";
 
-  // Prevent Open Redirect: validate internal path
-  const isSafeInternal =
-    rawRedirect.startsWith("/") &&
-    !rawRedirect.startsWith("//") &&
-    !rawRedirect.startsWith("/\\");
-  const destination = isSafeInternal ? rawRedirect : "/dashboard";
+  const destination = safeDestination(rawRedirect);
 
-  if (!email || !password) {
+  if (typeof email !== "string" || !email || email.length > 254 || typeof password !== "string" || !password || password.length > 1024) {
     return { error: "Email and password are required." };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: "Sign-in failed. Check your credentials and try again." };
   }
 
   revalidatePath("/", "layout");
   redirect(destination);
+}
+
+// Return only approved guidance. Never expose provider details or account existence.
+function signupErrorMessage(error: { code?: string; status?: number; name?: string }) {
+  if (error.status === 429 || error.code === "over_request_rate_limit" || error.code === "over_email_send_rate_limit") {
+    return "Too many signup attempts. Please wait a few minutes before trying again.";
+  }
+  if (error.status === 0 || error.code === "request_timeout" || error.name === "AuthRetryableFetchError") {
+    return "Could not reach the signup service. Check your connection and try again.";
+  }
+  switch (error.code) {
+    case "weak_password":
+      return "Please use a stronger password. Try a longer, unique password with upper and lowercase letters, numbers, and symbols.";
+    case "email_address_invalid":
+      return "Please check your email address for typos and use a valid email domain.";
+    case "email_address_not_authorized":
+      return "The email service cannot send to this address. Please contact support.";
+    case "signup_disabled":
+    case "email_provider_disabled":
+      return "Email signup is currently disabled. Please contact support.";
+    case "captcha_failed":
+      return "Signup verification failed. Refresh the page and try again.";
+    default:
+      return (error.status ?? 0) >= 500
+        ? "The signup service is temporarily unavailable. Please try again later."
+        : "Could not complete signup. Check your details or try signing in if you already have an account.";
+  }
 }
 
 /**
@@ -60,7 +83,7 @@ export async function signupWithEmail(
   const password = formData.get("password") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  if (!email || !password) {
+  if (typeof email !== "string" || !email || email.length > 254 || typeof password !== "string" || !password || password.length > 1024) {
     return { error: "Email and password are required." };
   }
 
@@ -68,18 +91,31 @@ export async function signupWithEmail(
     return { error: "Password must be at least 8 characters long." };
   }
 
-  if (confirmPassword && password !== confirmPassword) {
+  if (password !== confirmPassword) {
     return { error: "Passwords do not match." };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
   });
 
   if (error) {
-    return { error: error.message };
+    // Keep diagnostics server-side. Provider messages can include personal data.
+    if (process.env.NODE_ENV === "development") {
+      const knownCodes = new Set([
+        "user_already_exists", "email_exists", "identity_already_exists",
+        "validation_failed", "email_address_invalid", "email_address_not_authorized",
+        "weak_password", "over_request_rate_limit", "over_email_send_rate_limit",
+        "request_timeout", "signup_disabled", "email_provider_disabled",
+        "captcha_failed", "bad_json", "bad_jwt", "unexpected_failure",
+      ]);
+      const code = error.code && knownCodes.has(error.code) ? error.code : "unknown";
+      const status = Number.isInteger(error.status) ? error.status : 0;
+      console.warn(`[signup] rejected code=${code} status=${status}`);
+    }
+    return { error: signupErrorMessage(error) };
   }
 
   // If email confirmation is required and no active session was established yet
@@ -87,7 +123,7 @@ export async function signupWithEmail(
     return {
       success: true,
       message:
-        "Account created! Please check your email to confirm your account before signing in. (Or turn off 'Confirm email' in Supabase Auth settings for instant login).",
+        "Account created! Please check your email to confirm your account before signing in.",
     };
   }
 
@@ -99,7 +135,7 @@ export async function signupWithEmail(
  * Initiate Google OAuth authentication flow with hardened redirect URL detection.
  */
 export async function signInWithGoogle(): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 
   let appUrl: string;
@@ -109,13 +145,9 @@ export async function signInWithGoogle(): Promise<void> {
     throw new Error("NEXT_PUBLIC_APP_URL environment variable must be configured in production.");
   } else {
     // Safe development fallback strictly pinned to localhost
-    const headerList = headers();
+    const headerList = await headers();
     const host = headerList.get("host") || "localhost:3000";
-    const isLocalhost =
-      host.startsWith("localhost:") ||
-      host.startsWith("127.0.0.1:") ||
-      host === "localhost" ||
-      host === "127.0.0.1";
+    const isLocalhost = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(host);
     const safeHost = isLocalhost ? host : "localhost:3000";
     appUrl = `http://${safeHost}`;
   }
@@ -128,16 +160,7 @@ export async function signInWithGoogle(): Promise<void> {
   });
 
   if (error) {
-    const isNotEnabled =
-      error.message.toLowerCase().includes("not enabled") ||
-      error.message.toLowerCase().includes("validation_failed") ||
-      error.message.toLowerCase().includes("unsupported provider");
-
-    const message = isNotEnabled
-      ? "Google OAuth is not enabled in your Supabase project. Enable it under Supabase Dashboard -> Authentication -> Providers -> Google with your Google Cloud Client ID & Secret."
-      : error.message;
-
-    redirect(`/login?error=${encodeURIComponent(message)}`);
+    redirect("/login?error=Google+sign-in+failed");
   }
 
   if (data?.url) {
@@ -149,7 +172,7 @@ export async function signInWithGoogle(): Promise<void> {
  * Sign out the current user session.
  */
 export async function signOut(): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login");
@@ -162,7 +185,7 @@ export async function completeOnboarding(
   prevState: AuthState | null,
   formData: FormData
 ): Promise<AuthState> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -174,7 +197,7 @@ export async function completeOnboarding(
   const displayName = formData.get("displayName") as string;
   const timezone = (formData.get("timezone") as string) || "Asia/Kolkata";
   const capitalStr = formData.get("startingCapital") as string;
-  const startingCapital = capitalStr ? parseFloat(capitalStr) : 0.0;
+  const startingCapital = capitalStr ? Number(capitalStr) : 0.0;
 
   const segmentEquity = formData.get("segment_equity");
   const segmentFno = formData.get("segment_fno");
@@ -184,29 +207,26 @@ export async function completeOnboarding(
   if (segmentFno) tradingSegments.push("FNO");
   if (tradingSegments.length === 0) tradingSegments.push("EQUITY", "FNO");
 
-  if (!displayName || displayName.trim().length === 0) {
+  if (typeof displayName !== "string" || !displayName.trim() || displayName.length > 100 || typeof timezone !== "string" || timezone.length > 64) {
     return { error: "Display name is required." };
   }
 
-  if (isNaN(startingCapital) || startingCapital < 0) {
+  if (!Number.isFinite(startingCapital) || startingCapital >= 1e12 || startingCapital < 0) {
     return { error: "Starting capital must be a valid positive amount." };
   }
 
-  const { error } = await supabase.from("profiles").upsert(
+  const { error } = await supabase.from("profiles").update(
     {
-      id: user.id,
-      email: user.email,
       display_name: displayName.trim(),
       timezone,
       starting_capital: startingCapital,
       trading_segments: tradingSegments,
       updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" }
-  );
+    }
+  ).eq("id", user.id).select("id").single();
 
   if (error) {
-    return { error: `Failed to save profile: ${error.message}` };
+    return { error: `Failed to save profile.` };
   }
 
   revalidatePath("/", "layout");
@@ -217,7 +237,7 @@ export async function completeOnboarding(
  * Deduplicated user profile resolution cached per Next.js render cycle.
  */
 export const getCurrentProfile = cache(async () => {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const allCookies = cookieStore.getAll();
   const hasAuthToken = allCookies.some(
     (c) => c.name.includes("-auth-token") || c.name.startsWith("sb-")
@@ -227,7 +247,7 @@ export const getCurrentProfile = cache(async () => {
     return { user: null, profile: null };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

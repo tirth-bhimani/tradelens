@@ -49,16 +49,16 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
       case "MAX_POSITION_SIZE":
         return <Sliders className="w-4 h-4 text-sky-500" />;
       default:
-        return <ShieldCheck className="w-4 h-4 text-[#2b7fff]" />;
+        return <ShieldCheck className="w-4 h-4 text-accent" />;
     }
   };
 
   return (
     <div
       data-testid={`rule-card-${rule.id}`}
-      className={`card-luminous p-5 rounded-[8px] border transition-all ${
+      className={`surface-panel p-5 rounded-panel border transition-all ${
         rule.is_active
-          ? "border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a]"
+          ? "border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900"
           : "border-slate-200/50 dark:border-white/[0.04] bg-slate-50/50 dark:bg-white/[0.01] opacity-75"
       }`}
     >
@@ -66,18 +66,18 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
         {/* Left: Rule Type, Explanation & Parameters */}
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center space-x-2.5">
-            <span className="p-1.5 rounded-[4px] bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08]">
+            <span className="p-1.5 rounded-small bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08]">
               {getRuleIcon()}
             </span>
             <div>
-              <h3 className="text-sm font-bold font-mono text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold tabular-nums text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{rule.rule_type}</span>
                 {rule.is_active ? (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="px-2 py-0.5 rounded text-caption tabular-nums font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                     ACTIVE
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-200/60 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400">
+                  <span className="px-2 py-0.5 rounded text-caption tabular-nums font-semibold bg-slate-200/60 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400">
                     PAUSED
                   </span>
                 )}
@@ -85,7 +85,7 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
             </div>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
+          <p className="text-ui text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
             {rule.natural_language_text || "Custom algorithmic guardrail active in personal portfolio."}
           </p>
 
@@ -94,7 +94,7 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
             {Object.entries(rule.rule_payload || {}).map(([key, val]) => (
               <span
                 key={key}
-                className="px-2 py-0.5 rounded-[4px] bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.06] text-[11px] font-mono"
+                className="px-2 py-0.5 rounded-small bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.06] text-caption tabular-nums"
               >
                 <strong className="text-slate-500 dark:text-slate-400">{key}:</strong>{" "}
                 {String(val)}
@@ -112,8 +112,8 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
             aria-checked={rule.is_active}
             disabled={isPending}
             onClick={handleToggle}
-            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#2b7fff] focus:ring-offset-2 ${
-              rule.is_active ? "bg-[#2b7fff]" : "bg-slate-300 dark:bg-slate-700"
+            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 ${
+              rule.is_active ? "bg-brand" : "bg-slate-300 dark:bg-slate-700"
             }`}
           >
             <span
@@ -128,7 +128,7 @@ export function RuleCard({ rule, onToggleActive, onDeleteRule }: RuleCardProps) 
             type="button"
             disabled={isPending}
             onClick={handleDelete}
-            className="p-1.5 rounded-[4px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition"
+            className="p-1.5 rounded-small hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition"
             title="Delete rule from Rulebook"
           >
             <Trash2 className="w-4 h-4" />

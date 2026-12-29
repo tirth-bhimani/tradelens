@@ -1,3 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export async function consumeRequest(client: SupabaseClient, operation: "ai" | "replay" | "upload" | "parse" | "export") {
+  const { data, error } = await client.rpc("consume_request", { operation_name: operation });
+  if (error) throw new Error("Request limit service unavailable");
+  return data === true;
+}
+
 /**
  * TradeLens In-Memory Sliding Window Rate Limiter.
  *
@@ -34,6 +42,12 @@ export class SlidingWindowRateLimiter {
     const now = Date.now();
     const windowStart = now - this.windowMs;
 
+    if (!this.hits.has(identifier) && this.hits.size >= 10000) {
+      for (const [key, events] of this.hits) {
+        if (events[events.length - 1] <= windowStart) this.hits.delete(key);
+      }
+      if (this.hits.size >= 10000) return { allowed: false, remaining: 0, resetMs: this.windowMs };
+    }
     // Prune expired hits older than windowStart
     const timestamps = (this.hits.get(identifier) || []).filter((t) => t > windowStart);
 

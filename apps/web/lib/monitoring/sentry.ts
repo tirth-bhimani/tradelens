@@ -40,10 +40,10 @@ export class TelemetryLogger {
    */
   captureException(error: unknown, context?: Record<string, unknown>): string {
     const errorId = `err_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const cleanContext = context ? scrubContextPii(context) : undefined;
+
 
     if (process.env.NODE_ENV !== "test") {
-      console.error(`[TELEMETRY][${errorId}]`, error, cleanContext || "");
+      console.error(`[TELEMETRY][${errorId}]`, error instanceof Error ? error.name : "UnknownError");
     }
 
     return errorId;

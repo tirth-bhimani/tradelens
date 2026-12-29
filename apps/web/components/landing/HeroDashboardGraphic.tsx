@@ -48,22 +48,10 @@ export function HeroDashboardGraphic() {
   const areaPath = `${pathD} L 500 230 L 20 230 Z`;
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto lg:max-w-none select-none font-sans">
-      {/* TradersJournal Signature Ambient Terminal Glow Bloom */}
-      <div
-        className="absolute -inset-4 sm:-inset-8 pointer-events-none -z-10 rounded-2xl opacity-75 dark:opacity-90 blur-2xl transition-all duration-500"
-        style={{
-          background:
-            activeMode === "guarded"
-              ? "radial-gradient(ellipse at 50% 50%, rgba(43, 127, 255, 0.18) 0%, rgba(16, 185, 129, 0.12) 40%, transparent 70%)"
-              : "radial-gradient(ellipse at 50% 50%, rgba(239, 68, 68, 0.18) 0%, rgba(245, 158, 11, 0.1) 40%, transparent 70%)",
-        }}
-      />
-
-      {/* Outer Terminal Shell */}
-      <div className="relative rounded-[8px] bg-[#0c111c] border border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
+    <div className="terminal">
+      <div className="relative rounded-panel bg-surface border border-slate-200 dark:border-slate-800 shadow-panel overflow-hidden">
         {/* Terminal Header Bar (Institutional macOS / Bloomberg style) */}
-        <div className="h-10 px-4 bg-[#080d16] border-b border-slate-800/80 flex items-center justify-between text-xs">
+        <div className="min-h-12 py-2 px-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between text-xs">
           {/* Left: Window Controls + Breadcrumb */}
           <div className="flex items-center space-x-3">
             <div className="flex items-center space-x-1.5">
@@ -71,98 +59,98 @@ export function HeroDashboardGraphic() {
               <span className="w-2.5 h-2.5 rounded-full bg-[#f2c94c]/80 inline-block" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#27ae60]/80 inline-block" />
             </div>
-            <span className="text-slate-600 dark:text-slate-600">|</span>
-            <span className="text-xs font-medium text-slate-300 tracking-normal flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-[#387ed1]" />
+            <span className="text-slate-400 dark:text-slate-600">|</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300 tracking-normal flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-accent" />
               <span>TradeLens Terminal • Behavioral Audit</span>
             </span>
           </div>
 
           {/* Right: Live Telemetry */}
           <div className="flex items-center space-x-3 text-xs">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-400">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>NSE / BSE Realtime</span>
             </span>
-            <span className="px-2 py-0.5 rounded-[4px] bg-slate-800/80 text-slate-300 border border-slate-700/60 tabular-nums font-medium">
+            <span className="px-2 py-0.5 rounded-small bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700/60 tabular-nums font-medium">
               42ms
             </span>
           </div>
         </div>
 
         {/* Telemetry Summary Strip */}
-        <div className="px-4 py-2.5 bg-[#090e18] border-b border-slate-800/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="px-5 py-5 bg-surface border-b border-slate-200/60 dark:border-slate-800/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-slate-500 block">Net Realized P&L</span>
-            <span className={`text-sm font-bold tabular-nums ${activeMode === "guarded" ? "text-emerald-400" : "text-rose-400"}`}>
+            <span className="text-caption uppercase tracking-wider text-slate-600 dark:text-slate-400 block">Net Realized P&L</span>
+            <span className={`text-sm font-bold tabular-nums ${activeMode === "guarded" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
               {activeMode === "guarded" ? "+₹1,84,250.00" : "-₹38,500.00"}
             </span>
           </div>
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-slate-500 block">Win Rate</span>
-            <span className="text-sm font-bold text-slate-200 tabular-nums">
+            <span className="text-caption uppercase tracking-wider text-slate-600 dark:text-slate-400 block">Win Rate</span>
+            <span className="text-sm font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {activeMode === "guarded" ? "68.4% (97/142)" : "41.5% (59/142)"}
             </span>
           </div>
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-slate-500 block">Profit Factor</span>
-            <span className="text-sm font-bold text-slate-200 tabular-nums">
+            <span className="text-caption uppercase tracking-wider text-slate-600 dark:text-slate-400 block">Profit Factor</span>
+            <span className="text-sm font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {activeMode === "guarded" ? "2.41" : "0.74"}
             </span>
           </div>
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-slate-500 block">Max Peak Drawdown</span>
-            <span className={`text-sm font-bold tabular-nums ${activeMode === "guarded" ? "text-emerald-400" : "text-rose-400"}`}>
+            <span className="text-caption uppercase tracking-wider text-slate-600 dark:text-slate-400 block">Max Peak Drawdown</span>
+            <span className={`text-sm font-bold tabular-nums ${activeMode === "guarded" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
               {activeMode === "guarded" ? "-4.2% (₹18.5k)" : "-18.6% (₹42.8k)"}
             </span>
           </div>
         </div>
 
         {/* Main Terminal Workspace: Two-Column Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-slate-800/80">
           {/* Left Column: Interactive Equity Curve Chart (7 cols) */}
-          <div className="lg:col-span-7 p-4 space-y-3">
+          <div className="lg:col-span-7 min-w-0 p-4 sm:p-6 space-y-3">
             {/* Chart Toolbar */}
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap gap-3 items-center justify-between text-xs">
               {/* Simulation Mode Toggle (Guarded vs Emotional) */}
-              <div className="inline-flex p-0.5 rounded-[4px] bg-[#080d16] border border-slate-800">
+              <div className="inline-flex p-0.5 rounded-small bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setActiveMode("guarded")}
-                  className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold transition flex items-center space-x-1.5 ${
+                  className={`px-2.5 py-1 rounded-small text-caption font-semibold transition flex items-center space-x-1.5 ${
                     activeMode === "guarded"
-                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                  <ShieldCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                   <span>Rule Guardrails Active</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveMode("unguided")}
-                  className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold transition flex items-center space-x-1.5 ${
+                  className={`px-2.5 py-1 rounded-small text-caption font-semibold transition flex items-center space-x-1.5 ${
                     activeMode === "unguided"
-                      ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
-                  <ShieldAlert className="w-3 h-3 text-rose-400" />
+                  <ShieldAlert className="w-3 h-3 text-rose-700 dark:text-rose-400" />
                   <span>Unguided (Emotional)</span>
                 </button>
               </div>
 
               {/* Timeframe Pills */}
-              <div className="hidden sm:flex items-center space-x-1 text-xs text-slate-400">
+              <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400">
                 {(["1D", "1W", "1M", "ALL"] as const).map((tf) => (
                   <button
                     key={tf}
                     type="button"
                     onClick={() => setActiveTimeframe(tf)}
-                    className={`px-2 py-0.5 rounded-[3px] transition ${
+                    className={`px-2 py-0.5 rounded-small transition ${
                       activeTimeframe === tf
-                        ? "bg-slate-800 text-slate-100 font-semibold"
-                        : "hover:text-slate-200 hover:bg-slate-800/50"
+                        ? "bg-action text-white font-semibold"
+                        : "hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
                     }`}
                   >
                     {tf}
@@ -172,9 +160,9 @@ export function HeroDashboardGraphic() {
             </div>
 
             {/* SVG Interactive Canvas */}
-            <div className="relative w-full h-[220px] bg-[#070b13] rounded-[6px] border border-slate-800/60 p-2 overflow-hidden">
+            <div className="relative w-full h-[220px] bg-surface rounded-control border border-slate-200/60 dark:border-slate-800/60 p-2 overflow-hidden">
               {/* Background Grid Lines */}
-              <div className="absolute inset-0 grid grid-rows-4 divide-y divide-slate-800/30 pointer-events-none">
+              <div className="absolute inset-0 grid grid-rows-4 divide-y divide-slate-200/30 dark:divide-slate-800/30 pointer-events-none">
                 <div />
                 <div />
                 <div />
@@ -182,21 +170,21 @@ export function HeroDashboardGraphic() {
               </div>
 
               {/* Zero P&L Benchmark Line */}
-              <div className="absolute top-[165px] left-0 right-0 border-t border-dashed border-slate-700/60 pointer-events-none" />
-              <span className="absolute top-[152px] right-2 text-[10px] font-medium text-slate-500">
+              <div className="absolute top-[165px] left-0 right-0 border-t border-dashed border-slate-300/60 dark:border-slate-700/60 pointer-events-none" />
+              <span className="absolute top-[152px] right-2 text-caption font-medium text-slate-600 dark:text-slate-400">
                 ₹0 Baseline
               </span>
 
               {/* SVG Curve */}
-              <svg viewBox="0 0 520 240" className="w-full h-full overflow-visible">
+              <svg viewBox="0 0 520 240" preserveAspectRatio="none" className="w-full h-full overflow-visible">
                 <defs>
                   <linearGradient id="guardedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.0" />
                   </linearGradient>
                   <linearGradient id="unguidedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ef4444" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#ef4444" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="var(--chart-loss)" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="var(--chart-loss)" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -210,7 +198,7 @@ export function HeroDashboardGraphic() {
                 <path
                   d={pathD}
                   fill="none"
-                  stroke={activeMode === "guarded" ? "#10b981" : "#ef4444"}
+                  stroke={activeMode === "guarded" ? "var(--brand)" : "var(--chart-loss)"}
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -225,7 +213,7 @@ export function HeroDashboardGraphic() {
                       cy={pt.y}
                       r={hoveredPoint === idx ? "5" : "3"}
                       className={`cursor-pointer transition-all duration-150 ${
-                        activeMode === "guarded" ? "fill-emerald-400 stroke-[#0c111c]" : "fill-rose-400 stroke-[#0c111c]"
+                        activeMode === "guarded" ? "fill-brand stroke-surface" : "fill-rose-400 stroke-surface"
                       }`}
                       strokeWidth="2"
                       onMouseEnter={() => setHoveredPoint(idx)}
@@ -238,16 +226,16 @@ export function HeroDashboardGraphic() {
               {/* Active Hover Tooltip */}
               {hoveredPoint !== null && (
                 <div
-                  className="absolute z-20 pointer-events-none px-2.5 py-1.5 rounded-[4px] bg-[#141b2b] border border-slate-700 text-slate-100 text-xs shadow-xl"
+                  className="absolute z-20 pointer-events-none px-2.5 py-1.5 rounded-small bg-surface border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs shadow-xl"
                   style={{
                     left: `${Math.min(380, Math.max(20, activePoints[hoveredPoint].x - 60))}px`,
                     top: `${Math.max(10, activePoints[hoveredPoint].y - 45)}px`,
                   }}
                 >
-                  <div className="text-[11px] text-slate-400">{activePoints[hoveredPoint].label}</div>
+                  <div className="text-caption text-slate-600 dark:text-slate-400">{activePoints[hoveredPoint].label}</div>
                   <div className="font-semibold flex items-center justify-between gap-2 mt-0.5">
                     <span>{activePoints[hoveredPoint].date}</span>
-                    <span className={`tabular-nums ${activeMode === "guarded" ? "text-emerald-400" : "text-rose-400"}`}>
+                    <span className={`tabular-nums ${activeMode === "guarded" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
                       {activePoints[hoveredPoint].pnl}
                     </span>
                   </div>
@@ -256,9 +244,9 @@ export function HeroDashboardGraphic() {
             </div>
 
             {/* Bottom Chart Legend */}
-            <div className="flex items-center justify-between text-xs text-slate-400 pt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 pt-0.5">
               <span className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${activeMode === "guarded" ? "bg-emerald-400" : "bg-rose-400"}`} />
+                <span className={`w-2 h-2 rounded-full ${activeMode === "guarded" ? "bg-emerald-50 dark:bg-emerald-400" : "bg-rose-50 dark:bg-rose-400"}`} />
                 <span>{activeMode === "guarded" ? "70/30 Out-Of-Sample Equity Curve" : "Unfiltered Emotional Execution"}</span>
               </span>
               <span className="tabular-nums">142 Paired Roundtrips</span>
@@ -266,98 +254,98 @@ export function HeroDashboardGraphic() {
           </div>
 
           {/* Right Column: Live Behavioral Intercept Feed (5 cols) */}
-          <div className="lg:col-span-5 p-4 flex flex-col justify-between space-y-3 bg-[#0a0f19]">
+          <div className="lg:col-span-5 min-w-0 p-4 sm:p-6 flex flex-col justify-between space-y-3 bg-slate-50 dark:bg-slate-950">
             <div className="space-y-2">
-              <div className="flex items-center justify-between pb-1 border-b border-slate-800">
-                <span className="text-xs text-slate-300 font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#387ed1]" />
+              <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800">
+                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-accent" />
                   <span>Guardrail Execution Stream</span>
                 </span>
-                <span className="text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800/80 px-2 py-0.5 rounded-[3px] font-medium">
+                <span className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 px-2 py-0.5 rounded-small font-medium">
                   3 Active
                 </span>
               </div>
 
               {/* Feed Item 1: Revenge Trade Blocked */}
-              <div className="p-2.5 rounded-[4px] bg-[#0d1424] border border-rose-900/50 space-y-1">
+              <div className="p-2.5 rounded-small bg-surface border border-rose-200 dark:border-rose-900/50 space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-rose-400 font-semibold flex items-center gap-1">
+                  <span className="text-rose-700 dark:text-rose-400 font-semibold flex items-center gap-1">
                     <ShieldAlert className="w-3.5 h-3.5" />
                     <span>Revenge Entry Intercepted</span>
                   </span>
-                  <span className="text-slate-500 text-[11px] tabular-nums">11:42 IST</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-caption tabular-nums">11:42 IST</span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Attempted entry on <span className="text-slate-100 font-semibold">NIFTY 24800 CE</span> within 3 mins of SL hit.
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  Attempted entry on <span className="text-slate-900 dark:text-slate-100 font-semibold">NIFTY 24800 CE</span> within 3 mins of SL hit.
                 </p>
-                <div className="text-xs font-medium text-emerald-400 pt-0.5 tabular-nums">
+                <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 pt-0.5 tabular-nums">
                   ✓ Protected Capital: +₹18,500
                 </div>
               </div>
 
               {/* Feed Item 2: Max Daily Trades Cap */}
-              <div className="p-2.5 rounded-[4px] bg-[#0d1424] border border-amber-900/40 space-y-1">
+              <div className="p-2.5 rounded-small bg-surface border border-amber-200 dark:border-amber-900/40 space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-amber-400 font-semibold flex items-center gap-1">
+                  <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1">
                     <Lock className="w-3.5 h-3.5" />
                     <span>Overtrading Limit Reached</span>
                   </span>
-                  <span className="text-slate-500 text-[11px] tabular-nums">13:15 IST</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-caption tabular-nums">13:15 IST</span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-slate-700 dark:text-slate-300">
                   Session trade count cap reached (4/4 trades). Afternoon chop trades locked out.
                 </p>
-                <div className="text-xs text-slate-400 pt-0.5 tabular-nums">
+                <div className="text-xs text-slate-600 dark:text-slate-400 pt-0.5 tabular-nums">
                   Avoidable STT & GST saved: ₹1,420
                 </div>
               </div>
 
               {/* Feed Item 3: Clean Disciplined Win */}
-              <div className="p-2.5 rounded-[4px] bg-[#0d1424] border border-emerald-900/40 space-y-1">
+              <div className="p-2.5 rounded-small bg-surface border border-emerald-200 dark:border-emerald-900/40 space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                     <TrendingUp className="w-3.5 h-3.5" />
                     <span>Disciplined Setup Filled</span>
                   </span>
-                  <span className="text-slate-500 text-[11px] tabular-nums">09:45 IST</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-caption tabular-nums">09:45 IST</span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  <span className="text-slate-100 font-semibold">RELIANCE</span> • 100 Qty • Entry ₹2,940 → Exit ₹2,990
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  <span className="text-slate-900 dark:text-slate-100 font-semibold">RELIANCE</span> • 100 Qty • Entry ₹2,940 → Exit ₹2,990
                 </p>
-                <div className="text-xs font-medium text-emerald-400 pt-0.5 tabular-nums">
+                <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 pt-0.5 tabular-nums">
                   Net Realized: +₹4,545.14 (Taxes deducted)
                 </div>
               </div>
             </div>
 
             {/* Bottom Status Callout */}
-            <div className="p-2 rounded-[4px] bg-[#070b13] border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+            <div className="p-2 rounded-small bg-surface border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#387ed1]" />
+                <Sliders className="w-3.5 h-3.5 text-accent" />
                 <span>Deterministic Replay Engine</span>
               </span>
-              <span className="text-slate-300 font-medium">70/30 Split</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">70/30 Split</span>
             </div>
           </div>
         </div>
 
         {/* Bottom Institutional KPI Ribbon */}
-        <div className="px-4 py-2.5 bg-[#080d16] border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80 text-xs">
+        <div className="px-5 py-5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-slate-800/80 text-xs">
           <div className="py-1 sm:py-0 sm:px-2 first:pl-0">
-            <span className="text-[11px] text-slate-500 block">Total Drawdown Cut</span>
-            <span className="text-xs font-bold text-emerald-400 tabular-nums">74.2% Lower</span>
+            <span className="text-caption text-slate-600 dark:text-slate-400 block">Total Drawdown Cut</span>
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">74.2% Lower</span>
           </div>
           <div className="py-1 sm:py-0 sm:px-2">
-            <span className="text-[11px] text-slate-500 block">Revenge Entries</span>
-            <span className="text-xs font-bold text-slate-200 tabular-nums">100% Intercepted</span>
+            <span className="text-caption text-slate-600 dark:text-slate-400 block">Revenge Entries</span>
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">100% Intercepted</span>
           </div>
           <div className="py-1 sm:py-0 sm:px-2">
-            <span className="text-[11px] text-slate-500 block">Avoidable Turnover Fees</span>
-            <span className="text-xs font-bold text-emerald-400 tabular-nums">+₹14,200 Saved</span>
+            <span className="text-caption text-slate-600 dark:text-slate-400 block">Avoidable Turnover Fees</span>
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">+₹14,200 Saved</span>
           </div>
           <div className="py-1 sm:py-0 sm:px-2 last:pr-0">
-            <span className="text-[11px] text-slate-500 block">Statutory Audit</span>
-            <span className="text-xs font-bold text-sky-400">Sec 288B Compliant</span>
+            <span className="text-caption text-slate-600 dark:text-slate-400 block">Statutory Audit</span>
+            <span className="text-xs font-bold text-sky-700 dark:text-sky-400">Sec 288B Compliant</span>
           </div>
         </div>
       </div>

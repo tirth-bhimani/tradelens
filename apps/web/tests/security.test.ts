@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   SlidingWindowRateLimiter,
   authRateLimiter,
@@ -152,7 +152,7 @@ describe("Fail-Fast Environment Variable Validator", () => {
   });
 
   it("throws fatal error in production mode when critical keys are missing", () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     expect(() => validateEnvironment()).toThrow(/CRITICAL/);

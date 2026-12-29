@@ -96,20 +96,20 @@ export function CalendarHeatmap({
   return (
     <div
       data-testid="calendar-heatmap"
-      className={`p-5 rounded-[6px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f] space-y-4 transition-colors ${className}`}
+      className={`p-5 rounded-control border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 transition-colors ${className}`}
     >
       {/* Header with Month switcher & Monthly Net P&L Summary */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
         <div className="flex items-center space-x-2">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+          <h3 className="text-ui font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Monthly P&L Heatmap
           </h3>
         </div>
 
         <div className="flex items-center space-x-3">
           {/* Month Navigator */}
-          <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+          <div className="flex items-center space-x-1.5 text-ui font-semibold text-slate-900 dark:text-white">
             <button
               type="button"
               onClick={handlePrevMonth}
@@ -134,7 +134,7 @@ export function CalendarHeatmap({
       </div>
 
       {/* Monthly Statistics Summary Strip */}
-      <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs tabular-nums">
+      <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-ui tabular-nums">
         <div>
           <span className="text-slate-500 dark:text-slate-400">Month P&L: </span>
           <span
@@ -164,7 +164,7 @@ export function CalendarHeatmap({
       {/* 7-Column Calendar Grid */}
       <div className="space-y-1">
         {/* Weekday headers */}
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500 pb-1">
+        <div className="grid grid-cols-7 gap-1 text-center text-caption font-medium text-slate-400 dark:text-slate-500 pb-1">
           {weekDayLabels.map((day) => (
             <div key={day}>{day}</div>
           ))}
@@ -189,7 +189,7 @@ export function CalendarHeatmap({
                     ? `${day.date}: ${formatSignedCurrency(day.netPnl)} (${day.tradesCount} trades, ${day.winningTrades}W/${day.losingTrades}L)`
                     : `${day.date} (No trades)`
                 }
-                className={`min-h-[58px] p-1.5 rounded-[4px] border flex flex-col justify-between transition-all select-none ${
+                className={`min-h-[58px] p-1.5 rounded-small border flex flex-col justify-between transition-all select-none ${
                   day.isCurrentMonth ? intensityClass : "opacity-25 pointer-events-none"
                 } ${
                   isSelected
@@ -199,15 +199,15 @@ export function CalendarHeatmap({
                     : "cursor-default"
                 }`}
               >
-                <div className="flex items-center justify-between text-[11px] font-sans">
+                <div className="flex items-center justify-between text-caption font-sans">
                   <span className="font-medium">{day.dayOfMonth}</span>
                   {day.tradesCount > 0 && (
-                    <span className="text-[9px] opacity-75">{day.tradesCount}t</span>
+                    <span className="text-caption opacity-75">{day.tradesCount}t</span>
                   )}
                 </div>
 
                 {day.isTradingDay && (
-                  <div className="text-[10px] font-bold tracking-tight tabular-nums truncate">
+                  <div className="text-caption font-bold tracking-tight tabular-nums truncate">
                     {formatSignedCurrency(day.netPnl, { compact: true, showDecimals: false })}
                   </div>
                 )}
@@ -218,15 +218,15 @@ export function CalendarHeatmap({
       </div>
 
       {/* Heatmap Legend */}
-      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">
+      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80 text-caption text-slate-400">
         <span>Click any day to filter trade log ledger</span>
         <div className="flex items-center space-x-1.5">
           <span>Max Loss</span>
-          <span className="w-2.5 h-2.5 rounded-[2px] bg-rose-600" />
-          <span className="w-2.5 h-2.5 rounded-[2px] bg-rose-400/40" />
-          <span className="w-2.5 h-2.5 rounded-[2px] bg-slate-100 dark:bg-slate-800" />
-          <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-400/40" />
-          <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-600" />
+          <span className="w-2.5 h-2.5 rounded-small bg-rose-600" />
+          <span className="w-2.5 h-2.5 rounded-small bg-rose-400/40" />
+          <span className="w-2.5 h-2.5 rounded-small bg-slate-100 dark:bg-slate-800" />
+          <span className="w-2.5 h-2.5 rounded-small bg-emerald-400/40" />
+          <span className="w-2.5 h-2.5 rounded-small bg-emerald-600" />
           <span>Max Profit</span>
         </div>
       </div>

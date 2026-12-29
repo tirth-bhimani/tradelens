@@ -1,5 +1,8 @@
 "use server";
 
+import { requireUser } from "@/lib/supabase/server";
+import { analyticsRequest } from "@/lib/security/analytics";
+import { consumeRequest } from "@/lib/security/rate-limiter";
 import { getUserTradesAction } from "@/lib/trades/actions";
 import { FrontendInsightReport, DEFAULT_INSIGHT_REPORT } from "./types";
 import { detectTiltCascades } from "@/lib/tilt/detector";
@@ -83,13 +86,11 @@ export async function getAiInsightsAction(): Promise<BehavioralInsightsResult> {
     );
 
     // Call FastAPI Analytics Engine AI Insights Endpoint
-    const analyticsUrl = process.env.NEXT_PUBLIC_ANALYTICS_URL || "http://127.0.0.1:8000";
     try {
-      const resp = await fetch(`${analyticsUrl}/api/v1/ai/insights`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: trades[0]?.symbol ? "trader_active" : "anonymous_trader",
+      const { user, supabase } = await requireUser();
+      if (!await consumeRequest(supabase, "ai")) throw new Error("Limit reached");
+      const resp = await analyticsRequest("/api/v1/ai/insights", {
+          user_id: user.id,
           total_trades: totalTrades,
           win_rate: winRate,
           total_net_pnl: totalNetPnl,
@@ -99,9 +100,7 @@ export async function getAiInsightsAction(): Promise<BehavioralInsightsResult> {
           max_consecutive_losses: maxConsecutiveLosses,
           discipline_score: disciplineScore,
           identified_leaks: identifiedLeaks,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
+      }, 10000);
 
       if (resp.ok) {
         const aiReport = await resp.json();
@@ -184,7 +183,7 @@ export async function getAiInsightsAction(): Promise<BehavioralInsightsResult> {
       report: DEFAULT_INSIGHT_REPORT,
       totalTradesAnalyzed: 0,
       hasRealTrades: false,
-      error: err.message || "Failed to generate behavioral insights.",
+      error: "Failed to generate behavioral insights.",
     };
   }
 }

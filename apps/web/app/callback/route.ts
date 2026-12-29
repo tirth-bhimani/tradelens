@@ -1,3 +1,4 @@
+import { safeDestination } from "@/lib/auth/redirect";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,26 +12,22 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get("code");
   const rawNext = requestUrl.searchParams.get("next") || "/dashboard";
 
-  // Prevent open redirect: validate internal destination path
-  const isSafeInternal =
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    !rawNext.startsWith("/\\");
-  const destination = isSafeInternal ? rawNext : "/dashboard";
+  const destination = safeDestination(rawNext);
+  const origin = process.env.NEXT_PUBLIC_APP_URL || requestUrl.origin;
 
   if (code) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      return NextResponse.redirect(new URL(destination, requestUrl.origin));
+      return NextResponse.redirect(new URL(destination, origin));
     }
 
-    console.error("OAuth code exchange failed:", error.message);
+
   }
 
   // Redirect to login with error query param if exchange failed or code missing
   return NextResponse.redirect(
-    new URL("/login?error=OAuth+authentication+failed.+Please+try+again.", requestUrl.origin)
+    new URL("/login?error=OAuth+authentication+failed.+Please+try+again.", origin)
   );
 }

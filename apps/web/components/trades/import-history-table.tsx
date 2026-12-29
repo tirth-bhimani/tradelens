@@ -22,12 +22,6 @@ export function ImportHistoryTable({
     controlledImports ?? initialImports
   );
 
-  useEffect(() => {
-    if (controlledImports !== undefined) {
-      setInternalImports(controlledImports);
-    }
-  }, [controlledImports]);
-
   const imports = controlledImports ?? internalImports;
   const [selectedSummary, setSelectedSummary] = useState<IngestionSummary | null>(null);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -78,8 +72,8 @@ export function ImportHistoryTable({
 
   if (imports.length === 0) {
     return (
-      <div className="p-8 text-center rounded-[8px] bg-slate-50/50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-800">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="p-8 text-center rounded-panel bg-slate-50/50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-800">
+        <p className="text-ui text-slate-500 dark:text-slate-400">
           No files uploaded yet. Drag and drop your first CSV above to get started.
         </p>
       </div>
@@ -89,14 +83,14 @@ export function ImportHistoryTable({
   return (
     <div className="space-y-3">
       {actionError && (
-        <div className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+        <div className="p-3 rounded-small bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-ui text-rose-700 dark:text-rose-300">
           {actionError}
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-[8px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-        <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-          <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+      <div className="overflow-x-auto rounded-panel border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+        <table className="w-full text-left text-ui text-slate-600 dark:text-slate-300">
+          <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-caption">
             <tr>
               <th className="py-3 px-4">File Name</th>
               <th className="py-3 px-4">Status</th>
@@ -119,12 +113,12 @@ export function ImportHistoryTable({
                 </td>
                 <td className="py-3 px-4">
                   <span
-                    className={`px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider ${
+                    className={`px-2 py-0.5 rounded-small text-caption font-bold uppercase tracking-wider ${
                       item.status === "completed"
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800"
                         : item.status === "failed"
                         ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800"
-                        : "bg-blue-50 text-[#387ed1] dark:bg-blue-950/60 dark:text-sky-300 border border-blue-200 dark:border-blue-800"
+                        : "bg-blue-50 text-accent dark:bg-blue-950/60 dark:text-sky-300 border border-blue-200 dark:border-blue-800"
                     }`}
                   >
                     {item.status}
@@ -134,14 +128,14 @@ export function ImportHistoryTable({
                   {item.broker}
                 </td>
                 <td className="py-3 px-4">
-                  <div className="flex items-center space-x-1.5 font-mono text-[11px]">
+                  <div className="flex items-center space-x-1.5 tabular-nums text-caption">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400">
                       {item.imported_rows ?? 0}
                     </span>
                     <span className="text-slate-400">/</span>
                     <span className="text-slate-500">{item.total_rows ?? 0}</span>
                     {(item.skipped_rows ?? 0) > 0 && (
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-sans">
+                      <span className="text-caption text-amber-600 dark:text-amber-400 font-sans">
                         ({item.skipped_rows} skipped)
                       </span>
                     )}
@@ -161,7 +155,7 @@ export function ImportHistoryTable({
                     <button
                       type="button"
                       onClick={() => handleOpenSummary(item)}
-                      className="px-2.5 py-1 rounded-[3px] text-xs font-semibold text-[#387ed1] hover:bg-blue-50 dark:hover:bg-blue-950/50 transition flex items-center space-x-1"
+                      className="px-2.5 py-1 rounded-small text-ui font-semibold text-accent hover:bg-blue-50 dark:hover:bg-blue-950/50 transition flex items-center space-x-1"
                       title="View Line-by-Line Summary"
                     >
                       <FileText className="w-3.5 h-3.5" />
@@ -171,7 +165,7 @@ export function ImportHistoryTable({
                     <button
                       type="button"
                       onClick={() => setDeletingImport(item)}
-                      className="p-1 rounded-[3px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
+                      className="p-1 rounded-small text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
                       title="Delete Import Run"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

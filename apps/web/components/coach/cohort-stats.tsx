@@ -27,33 +27,33 @@ export function CohortStats({ stats }: CohortStatsProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* 1. Cohort Win Rate & Mentee Count */}
-      <div className="card-luminous p-5 rounded-[10px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs flex flex-col justify-between">
+      <div className="surface-panel p-5 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-          <span className="text-xs font-mono uppercase tracking-wider font-semibold">
+          <span className="text-ui tabular-nums uppercase tracking-wider font-semibold">
             Cohort Win Rate
           </span>
-          <div className="w-8 h-8 rounded-[6px] bg-blue-500/10 text-[#2b7fff] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-control bg-blue-500/10 text-accent flex items-center justify-center">
             <TrendingUp className="w-4 h-4" />
           </div>
         </div>
         <div className="space-y-1">
-          <div className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">
+          <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {cohort_win_rate.toFixed(1)}%
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-ui text-slate-500 dark:text-slate-400">
             Across <span className="font-semibold text-slate-800 dark:text-slate-200">{active_students}</span> active mentees ({total_students} total)
           </p>
         </div>
       </div>
 
       {/* 2. Cumulative Net P&L */}
-      <div className="card-luminous p-5 rounded-[10px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs flex flex-col justify-between">
+      <div className="surface-panel p-5 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-          <span className="text-xs font-mono uppercase tracking-wider font-semibold">
+          <span className="text-ui tabular-nums uppercase tracking-wider font-semibold">
             Cohort Net P&amp;L
           </span>
           <div
-            className={`w-8 h-8 rounded-[6px] flex items-center justify-center ${
+            className={`w-8 h-8 rounded-control flex items-center justify-center ${
               cohort_net_pnl >= 0
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -64,7 +64,7 @@ export function CohortStats({ stats }: CohortStatsProps) {
         </div>
         <div className="space-y-1">
           <div
-            className={`text-2xl font-extrabold font-mono ${
+            className={`text-2xl font-extrabold tabular-nums ${
               cohort_net_pnl >= 0
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-rose-600 dark:text-rose-400"
@@ -74,19 +74,19 @@ export function CohortStats({ stats }: CohortStatsProps) {
               ? `+₹${cohort_net_pnl.toLocaleString("en-IN")}`
               : `-₹${Math.abs(cohort_net_pnl).toLocaleString("en-IN")}`}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Average Adherence: <span className="font-semibold text-slate-800 dark:text-slate-200">{cohort_adherence_avg}%</span>
+          <p className="text-ui text-slate-500 dark:text-slate-400">
+            Average Adherence: <span className="font-semibold text-slate-800 dark:text-slate-200">{cohort_adherence_avg == null ? "—" : cohort_adherence_avg + "%"}</span>
           </p>
         </div>
       </div>
 
       {/* 3. Top Behavioral Leak */}
-      <div className="card-luminous p-5 rounded-[10px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs flex flex-col justify-between">
+      <div className="surface-panel p-5 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-          <span className="text-xs font-mono uppercase tracking-wider font-semibold">
+          <span className="text-ui tabular-nums uppercase tracking-wider font-semibold">
             Top Behavioral Leak
           </span>
-          <div className="w-8 h-8 rounded-[6px] bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-control bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <Flame className="w-4 h-4" />
           </div>
         </div>
@@ -94,7 +94,7 @@ export function CohortStats({ stats }: CohortStatsProps) {
           <div className="text-sm font-bold text-slate-900 dark:text-white leading-tight line-clamp-2">
             {top_behavioral_leak}
           </div>
-          <p className="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center space-x-1">
+          <p className="text-ui text-amber-600 dark:text-amber-400 font-medium flex items-center space-x-1">
             <AlertTriangle className="w-3 h-3 shrink-0" />
             <span>High priority intervention</span>
           </p>
@@ -102,12 +102,12 @@ export function CohortStats({ stats }: CohortStatsProps) {
       </div>
 
       {/* 4. Traffic-Light Risk Distribution */}
-      <div className="card-luminous p-5 rounded-[10px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs flex flex-col justify-between">
+      <div className="surface-panel p-5 rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-          <span className="text-xs font-mono uppercase tracking-wider font-semibold">
+          <span className="text-ui tabular-nums uppercase tracking-wider font-semibold">
             Risk Distribution
           </span>
-          <div className="flex items-center space-x-1.5 text-xs font-mono">
+          <div className="flex items-center space-x-1.5 text-ui tabular-nums">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span className="w-2 h-2 rounded-full bg-amber-500" />
             <span className="w-2 h-2 rounded-full bg-rose-500" />
@@ -140,7 +140,7 @@ export function CohortStats({ stats }: CohortStatsProps) {
             )}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-caption tabular-nums text-slate-500 dark:text-slate-400">
             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
               {risk_distribution.green} Clean
             </span>

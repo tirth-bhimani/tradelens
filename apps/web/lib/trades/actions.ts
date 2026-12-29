@@ -1,7 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { analyticsRequest } from "@/lib/security/analytics";
+import { isUuid } from "@/lib/security/validation";
+import { clearImports } from "@/lib/privacy/storage";
+import { consumeRequest } from "@/lib/security/rate-limiter";
+import { createClient, requireUser } from "@/lib/supabase/server";
 import type { ImportRecord, IngestionSummary, RowIssue } from "./types";
 import type { RoundTripTradeView, PsychologicalTag } from "./trade-filters";
 
@@ -9,7 +13,6 @@ export type { ImportRecord, IngestionSummary, RowIssue };
 
 /**
  * Retrieves round-trip trades for the authenticated user from Supabase.
- * If user is offline or has no saved trades, falls back to DEFAULT_TRADE_LOG.
  */
 export async function getUserTradesAction(): Promise<{
   trades: RoundTripTradeView[];
@@ -17,30 +20,7 @@ export async function getUserTradesAction(): Promise<{
   error?: string | null;
 }> {
   try {
-    let supabase: any = null;
-    let user: any = null;
-    try {
-      supabase = createClient();
-      const userRes = await supabase.auth.getUser();
-      user = userRes.data?.user;
-    } catch {
-      // Non-request lifecycle / unit testing environment
-    }
-
-    if (!user) {
-      return { trades: [], isFromDb: false, error: null };
-    }
-
-    // Auto-purge any legacy mock-seeded trades that were inserted into the database without an import_id
-    try {
-      await supabase
-        .from("trades")
-        .delete()
-        .eq("user_id", user.id)
-        .is("import_id", null);
-    } catch {
-      // Best-effort cleanup
-    }
+    const { user, supabase } = await requireUser();
 
     // Strictly query real trades originating from an actual broker tradebook import
     const { data, error } = await supabase
@@ -51,7 +31,7 @@ export async function getUserTradesAction(): Promise<{
       .order("entry_time", { ascending: false });
 
     if (error) {
-      return { trades: [], isFromDb: false, error: error.message };
+      return { trades: [], isFromDb: false, error: "Unable to load records." };
     }
 
     const tradeRows = data || [];
@@ -93,7 +73,7 @@ export async function getRecentImports(): Promise<{
   error?: string | null;
 }> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -109,12 +89,12 @@ export async function getRecentImports(): Promise<{
       .order("created_at", { ascending: false });
 
     if (error) {
-      return { imports: [], error: error.message };
+      return { imports: [], error: "Unable to load records." };
     }
 
     return { imports: (data as ImportRecord[]) || [], error: null };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load imports";
+    const message = "Failed to load imports";
     return { imports: [], error: message };
   }
 }
@@ -127,7 +107,7 @@ export async function deleteImport(importId: string): Promise<{
   error?: string | null;
 }> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -136,33 +116,17 @@ export async function deleteImport(importId: string): Promise<{
       return { success: false, error: "Not authenticated" };
     }
 
-    // 1. Remove associated paired trades for this import batch
-    await supabase
-      .from("trades")
-      .delete()
-      .eq("import_id", importId)
-      .eq("user_id", user.id);
+    if (!isUuid(importId)) return { success: false, error: "Invalid import." };
+    const { data: owned, error } = await supabase.from("imports").select("id")
+      .eq("id", importId).eq("user_id", user.id).single();
+    if (error || !owned) return { success: false, error: "Import unavailable." };
 
-    // 2. Invalidate computed stats snapshots for the user
-    await supabase
-      .from("stats_snapshots")
-      .delete()
-      .eq("user_id", user.id);
-
-    // 3. Remove raw file from storage bucket
-    const storagePath = `${user.id}/${importId}.csv`;
-    await supabase.storage.from("trade-imports").remove([storagePath]);
-
-    // 4. Remove from imports table (foreign key cascades raw_fills)
-    const { error: dbError } = await supabase
-      .from("imports")
-      .delete()
-      .eq("id", importId)
-      .eq("user_id", user.id);
-
-    if (dbError) {
-      return { success: false, error: dbError.message };
-    }
+    const removed = await analyticsRequest("/api/v1/trades/remove", {
+      user_id: user.id, import_id: importId,
+    }, 60000);
+    if (!removed.ok) return { success: false, error: "Journal deletion failed." };
+    const cleanup = await supabase.storage.from("trade-imports").remove([user.id + "/" + importId + ".csv"]);
+    if (cleanup.error) return { success: false, error: "Journal updated but file cleanup failed. Contact support." };
 
     revalidatePath("/imports");
     revalidatePath("/trades");
@@ -171,7 +135,7 @@ export async function deleteImport(importId: string): Promise<{
     revalidatePath("/reconciliation");
     return { success: true, error: null };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to delete import";
+    const message = "Failed to delete import";
     return { success: false, error: message };
   }
 }
@@ -188,7 +152,7 @@ export async function processImportBatch(
   error?: string | null;
 }> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -197,6 +161,7 @@ export async function processImportBatch(
       return { error: "Not authenticated" };
     }
 
+    if (!isUuid(importId)) return { error: "Invalid import." };
     // 1. Fetch import record to get file_name
     const { data: importRec, error: fetchErr } = await supabase
       .from("imports")
@@ -209,6 +174,7 @@ export async function processImportBatch(
       return { error: "Import record not found." };
     }
 
+    if (!await consumeRequest(supabase, "parse")) return { error: "Import limit reached. Try again later." };
     // 2. Download sanitized CSV from storage
     const storagePath = `${user.id}/${importId}.csv`;
     const { data: fileBlob, error: downloadErr } = await supabase.storage
@@ -216,186 +182,33 @@ export async function processImportBatch(
       .download(storagePath);
 
     if (downloadErr || !fileBlob) {
-      return { error: `Could not retrieve file from storage: ${downloadErr?.message || "Not found"}` };
+      return { error: "Could not retrieve file." };
     }
-
+    if (fileBlob.size > 25 * 1024 * 1024) return { error: "File too large." };
     const csvContent = await fileBlob.text();
-
-    // 3. Call Analytics Service Parser Endpoint (with fallback)
-    const analyticsUrl = process.env.ANALYTICS_SERVICE_URL || "http://127.0.0.1:8000";
-    let parseResult: any;
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-      const response = await fetch(`${analyticsUrl}/api/v1/trades/parse-csv`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          file_name: importRec.file_name,
-          content: csvContent,
-          custom_mapping: customMapping || null,
-          import_id: importId,
-          user_id: user.id,
-        }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`Analytics service returned HTTP ${response.status}`);
-      }
-
-      parseResult = await response.json();
-    } catch (parseErr) {
-      console.warn("Analytics service unavailable, falling back to TypeScript universal parser:", parseErr);
-      const { parseTradeCsvFallback } = await import("./trade-parser");
-      parseResult = parseTradeCsvFallback(csvContent, importRec.file_name, customMapping);
-    }
-
-    const fills = parseResult.fills || [];
-    const parseErrors = parseResult.error_report || [];
-
-    // 4. Query existing trade IDs for this user to perform deduplication
-    const tradeIds = fills.map((f: any) => f.trade_id).filter(Boolean);
-    let existingTradeIds = new Set<string>();
-
-    if (tradeIds.length > 0) {
-      const { data: existingRows } = await supabase
-        .from("raw_fills")
-        .select("trade_id")
-        .eq("user_id", user.id)
-        .in("trade_id", tradeIds);
-
-      if (existingRows) {
-        existingTradeIds = new Set(existingRows.map((r: any) => r.trade_id));
-      }
-    }
-
-    // 5. Separate duplicates (database + intra-file) from unique fills
-    const seenInBatch = new Set<string>();
-    const uniqueFills: any[] = [];
-    const issues: RowIssue[] = [];
-
-    // Map parsing errors
-    for (const err of parseErrors) {
-      issues.push({
-        row_index: err.row_index,
-        issue_type: "CORRUPT_DATA",
-        message: err.error || "Failed to parse trade row",
-        raw_snippet: err.raw_row,
-      });
-    }
-
-    // Deduplicate fills
-    for (let i = 0; i < fills.length; i++) {
-      const fill = fills[i];
-      const rowIdx = i + 1;
-
-      if (existingTradeIds.has(fill.trade_id)) {
-        issues.push({
-          row_index: rowIdx,
-          issue_type: "DUPLICATE_FILL",
-          message: `Fill with trade_id '${fill.trade_id}' already exists in your journal. Skipped.`,
-          trade_id: fill.trade_id,
-        });
-      } else if (seenInBatch.has(fill.trade_id)) {
-        issues.push({
-          row_index: rowIdx,
-          issue_type: "DUPLICATE_FILL",
-          message: `Duplicate trade_id '${fill.trade_id}' found multiple times in the same CSV file. Skipped.`,
-          trade_id: fill.trade_id,
-        });
-      } else {
-        seenInBatch.add(fill.trade_id);
-        uniqueFills.push({
-          import_id: importId,
-          user_id: user.id,
-          trade_date: fill.trade_date,
-          fill_time: fill.fill_time,
-          symbol: fill.symbol,
-          trade_type: fill.trade_type,
-          quantity: fill.quantity,
-          price: fill.price,
-          order_id: fill.order_id || null,
-          trade_id: fill.trade_id,
-          raw_data: fill.raw_data || {},
-        });
-      }
-    }
-
-    // 6. Bulk insert unique fills into PostgreSQL
-    if (uniqueFills.length > 0) {
-      const batchSize = 500;
-      for (let i = 0; i < uniqueFills.length; i += batchSize) {
-        const batch = uniqueFills.slice(i, i + batchSize);
-        const { error: insertErr } = await supabase.from("raw_fills").insert(batch);
-        if (insertErr) {
-          console.error("Batch insert raw_fills error:", insertErr.message);
-          throw new Error(`Failed to insert raw fills: ${insertErr.message}`);
-        }
-      }
-    }
-
-    const totalRows = fills.length + parseErrors.length;
-    const importedRows = uniqueFills.length;
-    const skippedRows = totalRows - importedRows;
-
-    const status: "completed" | "failed" =
-      importedRows > 0 || (fills.length > 0 && parseErrors.length === 0)
-        ? "completed"
-        : "failed";
-
-    // 7. Finalize imports table metadata
-    const summary: IngestionSummary = {
+    if (csvContent.includes("\0")) return { error: "Invalid CSV." };
+    const response = await analyticsRequest("/api/v1/trades/commit", {
+      file_name: importRec.file_name,
+      content: csvContent,
+      custom_mapping: customMapping || null,
       import_id: importId,
       user_id: user.id,
-      broker: parseResult.broker || "GENERAL",
-      file_name: importRec.file_name,
-      status,
-      total_rows: totalRows,
-      imported_rows: importedRows,
-      skipped_rows: skippedRows,
-      error_report: issues,
+    }, 60000);
+    if (!response.ok) return { error: "Unable to commit the tradebook. Check the imports page before retrying." };
+    const record: ImportRecord = await response.json();
+    if (record.id !== importId || record.user_id !== user.id || record.status !== "completed") {
+      return { error: "No valid trades were imported. Check your CSV format." };
+    }
+    const summary: IngestionSummary = {
+      import_id: record.id, user_id: user.id, file_name: record.file_name,
+      broker: record.broker, status: record.status, total_rows: record.total_rows,
+      imported_rows: record.imported_rows, skipped_rows: record.skipped_rows,
+      error_report: record.error_report as RowIssue[],
     };
-
-    const { data: updatedRecord } = await supabase
-      .from("imports")
-      .update({
-        broker: summary.broker,
-        status: summary.status,
-        total_rows: summary.total_rows,
-        imported_rows: summary.imported_rows,
-        skipped_rows: summary.skipped_rows,
-        error_report: summary.error_report,
-      })
-      .eq("id", importId)
-      .eq("user_id", user.id)
-      .select()
-      .single();
-
-    revalidatePath("/imports");
-    revalidatePath("/dashboard");
-
-    const finalRecord: ImportRecord = (updatedRecord || {
-      id: importId,
-      user_id: user.id,
-      broker: summary.broker,
-      file_name: importRec.file_name,
-      status: summary.status,
-      total_rows: summary.total_rows,
-      imported_rows: summary.imported_rows,
-      skipped_rows: summary.skipped_rows,
-      error_report: summary.error_report,
-      created_at: importRec.created_at || new Date().toISOString(),
-    }) as ImportRecord;
-
-    return { summary, importRecord: finalRecord };
+    revalidatePath("/", "layout");
+    return { summary, importRecord: record };
   } catch (err) {
-    console.error("processImportBatch exception:", err);
-    const message = err instanceof Error ? err.message : "Failed to process import batch";
+    const message = "Failed to process import batch";
     return { error: message };
   }
 }
@@ -405,7 +218,7 @@ export async function processImportBatch(
  */
 export async function resetAllTradesAction(): Promise<{ success: boolean; error?: string | null }> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -414,13 +227,14 @@ export async function resetAllTradesAction(): Promise<{ success: boolean; error?
       return { success: false, error: "Not authenticated" };
     }
 
-    await supabase.from("trades").delete().eq("user_id", user.id);
-    await supabase.from("raw_fills").delete().eq("user_id", user.id);
-    await supabase.from("imports").delete().eq("user_id", user.id);
+    await clearImports(supabase, user.id);
+    for (const table of ["trades", "raw_fills", "imports", "stats_snapshots"]) {
+      await supabase.from(table).delete().eq("user_id", user.id).throwOnError();
+    }
 
     revalidatePath("/", "layout");
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to reset trades" };
+    return { success: false, error: "Failed to reset trades" };
   }
 }

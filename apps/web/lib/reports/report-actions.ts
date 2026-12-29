@@ -1,80 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { NotificationPreferences, WeeklyReportSummary } from "./report-types";
-import { DEFAULT_WEEKLY_REPORTS, DEFAULT_NOTIFICATION_PREFERENCES } from "./report-defaults";
+import { requireUser } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/security/validation";
+import { evaluateClientAdherence } from "@/lib/rules/adherence-evaluator";
 
-// In-memory fallback stores for offline / development environments
-let memoryReportsStore: WeeklyReportSummary[] = [...DEFAULT_WEEKLY_REPORTS];
-let memoryPreferencesStore: NotificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
-
-function safeRevalidate(path: string) {
-  try {
-    revalidatePath(path);
-  } catch {
-    // Graceful no-op when invoked outside Next.js request lifecycle (e.g. unit tests)
-  }
-}
-
-/**
- * Reset memory store for test suite isolation.
- */
-export async function _resetMemoryReportsStore() {
-  memoryReportsStore = [...DEFAULT_WEEKLY_REPORTS];
-  memoryPreferencesStore = { ...DEFAULT_NOTIFICATION_PREFERENCES };
-}
-
-/**
- * Retrieves all historical weekly reports for the authenticated trader.
- */
-export async function getWeeklyReportsAction(): Promise<{
-  reports: WeeklyReportSummary[];
-  latest: WeeklyReportSummary | null;
-  error?: string | null;
-}> {
-  try {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      const sorted = [...memoryReportsStore].sort(
-        (a, b) => new Date(b.week_start_date).getTime() - new Date(a.week_start_date).getTime()
-      );
-      return { reports: sorted, latest: sorted[0] || null, error: null };
-    }
-
-    // Auto-purge any legacy mock-seeded weekly reports from earlier test iterations
-    try {
-      await supabase
-        .from("weekly_reports")
-        .delete()
-        .eq("user_id", user.id)
-        .in("week_start_date", ["2026-10-12", "2026-10-05", "2026-09-28"])
-        .eq("top_behavioral_leak", "Revenge trading after opening session loss");
-    } catch {
-      // Best-effort cleanup
-    }
-
-    const { data, error } = await supabase
-      .from("weekly_reports")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("week_start_date", { ascending: false });
-
-    if (error) {
-      return { reports: [], latest: null, error: error.message };
-    }
-
-    const reportRows = data || [];
-
-    if (reportRows.length === 0) {
-      return { reports: [], latest: null, error: null };
-    }
-
-    const reports: WeeklyReportSummary[] = reportRows.map((r: any) => ({
+function toReport(r: any): WeeklyReportSummary {
+  return {
       id: r.id,
       user_id: r.user_id,
       week_start_date: r.week_start_date,
@@ -82,7 +15,7 @@ export async function getWeeklyReportsAction(): Promise<{
       total_trades: Number(r.total_trades) || 0,
       winning_trades: Number(r.winning_trades) || 0,
       losing_trades: Number(r.losing_trades) || 0,
-      breakeven_trades: Number(r.breakeven_trades) || 0,
+      breakeven_trades: r.total_trades - r.winning_trades - r.losing_trades,
       win_rate: Number(r.win_rate) || 0,
       gross_pnl: Number(r.gross_pnl) || 0,
       total_charges: Number(r.total_charges) || 0,
@@ -91,7 +24,7 @@ export async function getWeeklyReportsAction(): Promise<{
       best_day_pnl: Number(r.best_day_pnl) || 0,
       worst_day_date: r.worst_day_date,
       worst_day_pnl: Number(r.worst_day_pnl) || 0,
-      adherence_score: Number(r.adherence_score) || 100,
+      adherence_score: Number(r.adherence_score ?? 100),
       rule_violations_count: Number(r.rule_violations_count) || 0,
       top_behavioral_leak: r.top_behavioral_leak,
       top_leak_loss: Number(r.top_leak_loss) || 0,
@@ -101,199 +34,74 @@ export async function getWeeklyReportsAction(): Promise<{
       email_delivery_status: r.email_delivery_status || "pending",
       email_sent_at: r.email_sent_at,
       generated_at: r.created_at,
-    }));
-
-    return { reports, latest: reports[0] || null, error: null };
-  } catch {
-    const sorted = [...memoryReportsStore].sort(
-      (a, b) => new Date(b.week_start_date).getTime() - new Date(a.week_start_date).getTime()
-    );
-    return { reports: sorted, latest: sorted[0] || null, error: null };
-  }
+  };
 }
 
-/**
- * Retrieves a single weekly report by ID.
- */
-export async function getWeeklyReportByIdAction(id: string): Promise<{
-  report: WeeklyReportSummary | null;
-  error?: string | null;
+export async function getWeeklyReportsAction(): Promise<{
+  reports: WeeklyReportSummary[]; latest: WeeklyReportSummary | null; error?: string | null;
 }> {
   try {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      const match = memoryReportsStore.find((r) => r.id === id) || null;
-      return { report: match, error: match ? null : "Report not found" };
+    const { supabase, user } = await requireUser();
+    const { data, error } = await supabase.from("weekly_reports").select("*")
+      .eq("user_id", user.id).order("week_start_date", { ascending: false });
+    if (!error && data) {
+      const reports = data.map(toReport);
+      return { reports, latest: reports[0] ?? null, error: null };
     }
-
-    const { data, error } = await supabase
-      .from("weekly_reports")
-      .select("*")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
-
-    if (error || !data) {
-      const match = memoryReportsStore.find((r) => r.id === id) || null;
-      return { report: match, error: match ? null : "Report not found" };
-    }
-
-    const report: WeeklyReportSummary = {
-      id: data.id,
-      user_id: data.user_id,
-      week_start_date: data.week_start_date,
-      week_end_date: data.week_end_date,
-      total_trades: Number(data.total_trades) || 0,
-      winning_trades: Number(data.winning_trades) || 0,
-      losing_trades: Number(data.losing_trades) || 0,
-      breakeven_trades: Number(data.breakeven_trades) || 0,
-      win_rate: Number(data.win_rate) || 0,
-      gross_pnl: Number(data.gross_pnl) || 0,
-      total_charges: Number(data.total_charges) || 0,
-      net_pnl: Number(data.net_pnl) || 0,
-      best_day_date: data.best_day_date,
-      best_day_pnl: Number(data.best_day_pnl) || 0,
-      worst_day_date: data.worst_day_date,
-      worst_day_pnl: Number(data.worst_day_pnl) || 0,
-      adherence_score: Number(data.adherence_score) || 100,
-      rule_violations_count: Number(data.rule_violations_count) || 0,
-      top_behavioral_leak: data.top_behavioral_leak,
-      top_leak_loss: Number(data.top_leak_loss) || 0,
-      focus_item: data.focus_item,
-      daily_breakdown: data.metrics_payload?.daily_breakdown || [],
-      charges_breakdown: data.metrics_payload?.charges_breakdown || {},
-      email_delivery_status: data.email_delivery_status || "pending",
-      email_sent_at: data.email_sent_at,
-      generated_at: data.created_at,
-    };
-
-    return { report, error: null };
-  } catch {
-    const match = memoryReportsStore.find((r) => r.id === id) || null;
-    return { report: match, error: match ? null : "Report not found" };
-  }
+  } catch { /* Fail closed. */ }
+  return { reports: [], latest: null, error: "Unable to load reports." };
 }
 
-/**
- * On-demand generation of a weekly report for the active user.
- */
+export async function getWeeklyReportByIdAction(id: string): Promise<{ report: WeeklyReportSummary | null; error?: string | null }> {
+  try {
+    const { supabase, user } = await requireUser();
+    if (!isUuid(id)) return { report: null, error: "Report not found" };
+    const { data, error } = await supabase.from("weekly_reports").select("*").eq("id", id).eq("user_id", user.id).single();
+    if (!error && data) return { report: toReport(data), error: null };
+  } catch { /* Fail closed. */ }
+  return { report: null, error: "Report not found" };
+}
+
 export async function generateWeeklyReportAction(customWeekStart?: string): Promise<{
   success: boolean;
   report?: WeeklyReportSummary;
   error?: string | null;
 }> {
   try {
-    let supabase: any = null;
-    let user: any = null;
-    try {
-      supabase = createClient();
-      const userRes = await supabase.auth.getUser();
-      user = userRes.data?.user;
-    } catch {
-      // Non-request lifecycle / unit testing environment
+    const { supabase, user } = await requireUser();
+    const today = new Date();
+    today.setUTCDate(today.getUTCDate() - ((today.getUTCDay() + 6) % 7));
+    const weekStart = customWeekStart || today.toISOString().slice(0, 10);
+    const start = Date.parse(weekStart);
+    if (!Number.isFinite(start) || new Date(start).toISOString().slice(0, 10) !== weekStart) {
+      return { success: false, error: "Invalid week." };
     }
-
-    const weekStart = customWeekStart || "2026-10-19";
-    const startDateObj = new Date(weekStart);
-    const endDateObj = new Date(startDateObj);
-    endDateObj.setDate(startDateObj.getDate() + 6);
-    const weekEnd = endDateObj.toISOString().slice(0, 10);
-
-    const reportId = crypto.randomUUID();
-
-    // Query actual user trades from Supabase if authenticated
-    let trades: any[] = [];
-    if (supabase && user) {
-      try {
-        const { data: dbTrades } = await supabase
-          .from("trades")
-          .select("*")
-          .eq("user_id", user.id)
-          .not("import_id", "is", null);
-        if (dbTrades && dbTrades.length > 0) {
-          trades = dbTrades;
-        }
-      } catch {
-        // Non-fatal query error
-      }
-
-      if (trades.length === 0) {
-        return {
-          success: false,
-          error: "No imported broker trades found. Please upload your tradebook in the Imports section before generating a weekly audit report.",
-        };
-      }
-    }
-
-    let totalTrades = 12;
-    let winCount = 9;
-    let lossCount = 3;
-    let grossPnl = 18200.0;
-    let totalCharges = 2400.0;
-    let netPnl = 15800.0;
-    let bestDayDate = weekStart;
-    let bestDayPnl = 8500.0;
-    let worstDayDate = weekEnd;
-    let worstDayPnl = -1200.0;
-    let adherenceScore = 91.67;
-    let violations = 1;
-    let focusItem =
-      "Consistent execution verified. Maintain disciplined risk-to-reward ratios and honor rulebook cool-offs.";
-    let dailyBreakdown = [
-      {
-        trade_date: weekStart,
-        trades_count: 4,
-        winning_trades: 3,
-        losing_trades: 1,
-        gross_pnl: 9500.0,
-        total_charges: 1000.0,
-        net_pnl: 8500.0,
-        win_rate: 75.0,
-      },
-      {
-        trade_date: new Date(startDateObj.getTime() + 86400000).toISOString().slice(0, 10),
-        trades_count: 3,
-        winning_trades: 2,
-        losing_trades: 1,
-        gross_pnl: 4200.0,
-        total_charges: 600.0,
-        net_pnl: 3600.0,
-        win_rate: 66.67,
-      },
-      {
-        trade_date: new Date(startDateObj.getTime() + 2 * 86400000).toISOString().slice(0, 10),
-        trades_count: 5,
-        winning_trades: 4,
-        losing_trades: 1,
-        gross_pnl: 4500.0,
-        total_charges: 800.0,
-        net_pnl: 3700.0,
-        win_rate: 80.0,
-      },
-    ];
-    let chargesBreakdown: Record<string, number> = {
-      brokerage: 960.0,
-      stt: 720.0,
-      exchange_turnover: 240.0,
-      gst: 360.0,
-      stamp_duty: 120.0,
-    };
-
-    if (trades.length > 0) {
-      totalTrades = trades.length;
-      winCount = trades.filter((t: any) => Number(t.net_pnl) > 0).length;
-      lossCount = trades.filter((t: any) => Number(t.net_pnl) < 0).length;
-      grossPnl = trades.reduce((acc: number, t: any) => acc + (Number(t.gross_pnl) || 0), 0);
-      totalCharges = trades.reduce((acc: number, t: any) => acc + (Number(t.charges) || 0), 0);
-      netPnl = grossPnl - totalCharges;
+    const weekEnd = new Date(start + 6 * 86400000).toISOString().slice(0, 10);
+    const { data: trades, error, count } = await supabase.from("trades").select("*", { count: "exact" })
+      .eq("user_id", user.id).not("import_id", "is", null)
+      .gte("exit_time", weekStart).lt("exit_time", new Date(start + 7 * 86400000).toISOString())
+      .order("exit_time");
+    if (error || !trades || trades.length !== count) return { success: false, error: "Unable to retrieve complete week." };
+    if (!trades.length) return { success: false, error: "No imported trades found for this week." };
+    const rules = await supabase.from("rules").select("*").eq("user_id", user.id).eq("is_active", true);
+    if (rules.error || !rules.data) return { success: false, error: "Unable to retrieve rules." };
+    const adherence = evaluateClientAdherence(trades.map(t => ({ ...t, symbol: t.symbol })), rules.data);
+    const adherenceScore = adherence.discipline_score_pct;
+    const violations = adherence.total_violating_trades;
+    const focusItem = violations ? "Review rule violations for this week." : "Review your trading journal.";
+    let bestDayDate = weekStart, worstDayDate = weekEnd, bestDayPnl = 0, worstDayPnl = 0;
+    let dailyBreakdown: WeeklyReportSummary["daily_breakdown"] = [];
+    const chargesBreakdown = {};
+    const totalTrades = trades.length;
+    const winCount = trades.filter((t: any) => Number(t.net_pnl) > 0).length;
+    const lossCount = trades.filter((t: any) => Number(t.net_pnl) < 0).length;
+    const grossPnl = trades.reduce((acc: number, t: any) => acc + (Number(t.gross_pnl) || 0), 0);
+    const totalCharges = trades.reduce((acc: number, t: any) => acc + (Number(t.charges) || 0), 0);
+    const netPnl = grossPnl - totalCharges;
 
       const dayMap: Record<string, { gross: number; net: number; charges: number; wins: number; count: number }> = {};
       for (const t of trades) {
-        const d = (t.entry_time || "").slice(0, 10) || weekStart;
+        const d = (t.exit_time || "").slice(0, 10) || weekStart;
         if (!dayMap[d]) dayMap[d] = { gross: 0, net: 0, charges: 0, wins: 0, count: 0 };
         dayMap[d].gross += Number(t.gross_pnl) || 0;
         dayMap[d].charges += Number(t.charges) || 0;
@@ -320,20 +128,11 @@ export async function generateWeeklyReportAction(customWeekStart?: string): Prom
           win_rate: stat.count > 0 ? Math.round((stat.wins / stat.count) * 10000) / 100 : 0,
         }));
       }
-      chargesBreakdown = {
-        brokerage: Math.round(totalCharges * 0.4 * 100) / 100,
-        stt: Math.round(totalCharges * 0.3 * 100) / 100,
-        exchange_turnover: Math.round(totalCharges * 0.1 * 100) / 100,
-        gst: Math.round(totalCharges * 0.15 * 100) / 100,
-        stamp_duty: Math.round(totalCharges * 0.05 * 100) / 100,
-      };
-    }
-
     const winRate = totalTrades > 0 ? Number(((winCount / totalTrades) * 100).toFixed(2)) : 0;
 
     const generatedReport: WeeklyReportSummary = {
-      id: reportId,
-      user_id: user ? user.id : "active-user",
+      id: crypto.randomUUID(),
+      user_id: user.id,
       week_start_date: weekStart,
       week_end_date: weekEnd,
       total_trades: totalTrades,
@@ -355,16 +154,12 @@ export async function generateWeeklyReportAction(customWeekStart?: string): Prom
       focus_item: focusItem,
       daily_breakdown: dailyBreakdown,
       charges_breakdown: chargesBreakdown,
-      email_delivery_status: "sent",
+      email_delivery_status: "skipped",
       generated_at: new Date().toISOString(),
     };
 
-    // If user is authenticated, persist directly to Supabase weekly_reports table
-    if (supabase && user) {
-      try {
-        const { error: upsertErr } = await supabase.from("weekly_reports").upsert(
+    const { data, error: saveError } = await supabase.from("weekly_reports").upsert(
           {
-            id: generatedReport.id,
             user_id: user.id,
             week_start_date: generatedReport.week_start_date,
             week_end_date: generatedReport.week_end_date,
@@ -388,120 +183,48 @@ export async function generateWeeklyReportAction(customWeekStart?: string): Prom
               daily_breakdown: generatedReport.daily_breakdown,
               charges_breakdown: generatedReport.charges_breakdown,
             },
-            email_delivery_status: "sent",
-            email_sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id,week_start_date" }
-        );
+    ).select().single();
 
-        if (upsertErr) {
-          console.error("Failed to persist weekly report to Supabase:", upsertErr);
-        }
-      } catch (dbErr) {
-        console.error("Database upsert error:", dbErr);
-      }
-    }
 
-    // Prepend to memory store so it immediately appears in the list and tests pass
-    memoryReportsStore = [
-      generatedReport,
-      ...memoryReportsStore.filter((r) => r.week_start_date !== generatedReport.week_start_date),
-    ];
-    safeRevalidate("/reports");
-
-    return { success: true, report: generatedReport };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to generate report" };
-  }
-}
-
-/**
- * Retrieves the user's weekly report email notification preferences.
- */
-export async function getNotificationPreferencesAction(): Promise<{
-  preferences: NotificationPreferences;
-  error?: string | null;
-}> {
-  try {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { preferences: memoryPreferencesStore, error: null };
-    }
-
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("weekly_email_enabled, email_notifications_email, email")
-      .eq("id", user.id)
-      .single();
-
-    if (error || !data) {
-      return { preferences: memoryPreferencesStore, error: null };
-    }
-
-    const preferences: NotificationPreferences = {
-      weekly_email_enabled: data.weekly_email_enabled ?? true,
-      email_notifications_email: data.email_notifications_email || data.email,
-    };
-
-    return { preferences, error: null };
+    if (saveError || !data) return { success: false, error: "Report not saved." };
+    revalidatePath("/reports");
+    return { success: true, report: toReport(data) };
   } catch {
-    return { preferences: memoryPreferencesStore, error: null };
+    return { success: false, error: "Unable to generate report." };
   }
 }
 
-/**
- * Updates the user's weekly report email notification preferences.
- */
-export async function updateNotificationPreferencesAction(
-  updates: Partial<NotificationPreferences>
-): Promise<{
-  success: boolean;
-  preferences?: NotificationPreferences;
-  error?: string | null;
+export async function getNotificationPreferencesAction(): Promise<{ preferences: NotificationPreferences; error?: string | null }> {
+  try {
+    const { supabase, user } = await requireUser();
+    const { data, error } = await supabase.from("profiles").select("weekly_email_enabled,email_notifications_email,email")
+      .eq("id", user.id).single();
+    if (data && !error) return { preferences: {
+      weekly_email_enabled: data.weekly_email_enabled, email_notifications_email: data.email,
+    }, error: null };
+  } catch { /* Return no personal data on failure. */ }
+  return { preferences: { weekly_email_enabled: false, email_notifications_email: null }, error: "Unable to retrieve preferences." };
+}
+
+export async function updateNotificationPreferencesAction(updates: Partial<NotificationPreferences>): Promise<{
+  success: boolean; preferences?: NotificationPreferences; error?: string;
 }> {
   try {
-    memoryPreferencesStore = {
-      ...memoryPreferencesStore,
-      ...updates,
-    };
-
-    try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        const { error } = await supabase
-          .from("profiles")
-          .update({
-            ...(updates.weekly_email_enabled !== undefined
-              ? { weekly_email_enabled: updates.weekly_email_enabled }
-              : {}),
-            ...(updates.email_notifications_email !== undefined
-              ? { email_notifications_email: updates.email_notifications_email }
-              : {}),
-          })
-          .eq("id", user.id);
-
-        if (error) {
-          return { success: false, error: error.message };
-        }
-      }
-    } catch {
-      // Offline or test environment fallback
+    const { supabase, user } = await requireUser();
+    const { weekly_email_enabled, email_notifications_email } = updates;
+    if ((weekly_email_enabled !== undefined && typeof weekly_email_enabled !== "boolean") ||
+        (email_notifications_email != null && email_notifications_email !== user.email)) {
+      return { success: false, error: "Use your verified account email." };
     }
-
-    safeRevalidate("/settings/notifications");
-    safeRevalidate("/reports");
-
-    return { success: true, preferences: memoryPreferencesStore };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update notification preferences" };
+    const { data, error } = await supabase.from("profiles").update({ weekly_email_enabled, email_notifications_email })
+      .eq("id", user.id).select("weekly_email_enabled,email_notifications_email").single();
+    if (error || !data) return { success: false, error: "Preferences not saved." };
+    revalidatePath("/settings/notifications");
+    return { success: true, preferences: data };
+  } catch {
+    return { success: false, error: "Unable to update preferences." };
   }
 }

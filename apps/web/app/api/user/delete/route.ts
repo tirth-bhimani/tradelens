@@ -1,3 +1,4 @@
+import { readBody } from "@/lib/security/request";
 import { NextRequest, NextResponse } from "next/server";
 import { deleteAccountAction } from "@/lib/privacy/deletion-actions";
 
@@ -11,7 +12,7 @@ export async function DELETE(req: NextRequest) {
   try {
     let confirmation = "";
     try {
-      const body = await req.json();
+      const body = await (await readBody(req, 1024)).json();
       confirmation = body?.confirmation || "";
     } catch {
       confirmation = "";
@@ -28,7 +29,7 @@ export async function DELETE(req: NextRequest) {
       message: "Your TradeLens account and all associated data have been permanently erased.",
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Account deletion failed";
+    const message = "Account deletion failed";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

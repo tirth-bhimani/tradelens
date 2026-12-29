@@ -4,7 +4,7 @@ export default function RuleLabLoading() {
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-300">
       {/* Header Skeleton */}
-      <div className="p-6 sm:p-7 border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f] rounded-[6px]">
+      <div className="p-6 sm:p-7 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-control">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-3 max-w-2xl w-full">
             <Skeleton className="h-4 w-52" />
@@ -15,13 +15,13 @@ export default function RuleLabLoading() {
             </div>
           </div>
           <div className="shrink-0">
-            <Skeleton className="h-8 w-44 rounded-[4px]" />
+            <Skeleton className="h-8 w-44 rounded-small" />
           </div>
         </div>
       </div>
 
       {/* Rules Catalog: Unified Institutional Ribbon Skeleton */}
-      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f] rounded-[6px] overflow-hidden">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-control overflow-hidden">
         {Array.from({ length: 3 }).map((_, idx) => (
           <div key={idx} className="p-5 space-y-2.5">
             <div className="flex items-center justify-between">

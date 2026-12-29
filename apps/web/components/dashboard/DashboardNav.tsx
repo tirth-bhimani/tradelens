@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpen,
+  ChevronRight,
   UploadCloud,
   CheckSquare,
   BrainCircuit,
@@ -138,6 +139,42 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+export function WorkspaceBreadcrumbs() {
+  const pathname = usePathname();
+  const group = NAV_GROUPS.find(({ items }) => items.some(item => item.href === pathname));
+  const item = group?.items.find(item => item.href === pathname);
+  const section = pathname.startsWith("/settings/") ? "Settings" : group?.label ?? "Coaching";
+  const current = item?.label ?? (
+    pathname === "/settings/notifications" ? "Notification Preferences" :
+    pathname === "/coach/consent" ? "Coach Consent" : null
+  );
+
+  if (!current && pathname !== "/dashboard") return null;
+
+  const overview = (
+    <>
+      <LayoutDashboard size={16} aria-hidden="true" />
+      Overview
+    </>
+  );
+
+  return (
+    <nav aria-label="Breadcrumb" className="workspace-breadcrumbs print:hidden">
+      <ol>
+        {current ? (
+          <>
+            <li><Link href="/dashboard">{overview}</Link></li>
+            <li><ChevronRight size={14} aria-hidden="true" />{section}</li>
+            <li aria-current="page"><ChevronRight size={14} aria-hidden="true" />{current}</li>
+          </>
+        ) : (
+          <li aria-current="page">{overview}</li>
+        )}
+      </ol>
+    </nav>
+  );
+}
+
 export function DashboardNav() {
   const pathname = usePathname();
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -168,11 +205,12 @@ export function DashboardNav() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Close dropdown and mobile menu on pathname change
-  useEffect(() => {
+  const [currentPath, setCurrentPath] = useState(pathname);
+  if (currentPath !== pathname) {
+    setCurrentPath(pathname);
     setOpenGroup(null);
     setIsMobileMenuOpen(false);
-  }, [pathname]);
+  }
 
   const handleMouseEnter = (groupId: string) => {
     if (hoverTimeoutRef.current) {
@@ -193,13 +231,14 @@ export function DashboardNav() {
   return (
     <>
       {/* Desktop & Tablet Navigation Bar */}
-      <div ref={navRef} className="hidden md:flex items-center space-x-1.5 relative z-50">
+      <div ref={navRef} className="workspace-links hidden xl:flex flex-col gap-2 relative z-50">
         {/* 1. Direct Overview Link */}
         <Link
           href="/dashboard"
-          className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold flex items-center space-x-1.5 border transition-colors duration-150 ${
+          aria-current={isOverviewActive ? "page" : undefined}
+          className={`px-3 py-1.5 rounded-control text-ui font-semibold flex items-center space-x-1.5 border transition-colors duration-150 ${
             isOverviewActive
-              ? "bg-[#2b7fff] text-white border-[#2b7fff] shadow-xs"
+              ? "bg-action text-white border-brand shadow-xs"
               : "border-transparent text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           }`}
         >
@@ -216,25 +255,26 @@ export function DashboardNav() {
           return (
             <div
               key={group.id}
-              className="relative"
+              className="relative nav-group"
               onMouseEnter={() => handleMouseEnter(group.id)}
               onMouseLeave={handleMouseLeave}
             >
               <button
                 type="button"
                 onClick={() => setOpenGroup(isOpen ? null : group.id)}
-                className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold flex items-center space-x-1.5 border transition-colors duration-150 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-control text-ui font-semibold flex items-center space-x-1.5 border transition-colors duration-150 cursor-pointer ${
                   isGroupActive
-                    ? "bg-blue-500/10 text-[#2b7fff] dark:text-[#5ca1ff] border-blue-500/20 font-bold"
+                    ? "bg-blue-500/10 text-accent border-blue-500/20 font-bold"
                     : "border-transparent text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
                 }`}
                 aria-expanded={isOpen}
+                data-active={isGroupActive}
               >
                 <GroupIcon className="w-3.5 h-3.5" />
                 <span>{group.label}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    isOpen ? "rotate-180 text-[#2b7fff]" : "text-slate-500 dark:text-slate-400"
+                    isOpen ? "rotate-180 text-accent" : "text-slate-500 dark:text-slate-400"
                   }`}
                 />
               </button>
@@ -242,11 +282,11 @@ export function DashboardNav() {
               {/* Seamless Hover Bridge & Flyout Card */}
               {isOpen && (
                 <div
-                  className="absolute left-0 top-full pt-1.5 w-72 z-50 animate-fade-in"
+                  className="workspace-flyout absolute left-full top-0 pl-3 w-80 z-50"
                   onMouseEnter={() => handleMouseEnter(group.id)}
                   onMouseLeave={handleMouseLeave}
                 >
-                  <div className="card-luminous p-1.5 rounded-[10px] border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#0c1322] shadow-2xl">
+                  <div className="surface-panel p-1.5 rounded-panel border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 shadow-elevated">
                     <div className="space-y-0.5">
                       {group.items.map((subItem) => {
                         const isItemActive =
@@ -258,39 +298,39 @@ export function DashboardNav() {
                             key={subItem.href}
                             href={subItem.href}
                             onClick={() => setOpenGroup(null)}
-                            className={`flex items-start space-x-2.5 p-2 rounded-[6px] transition-colors ${
+                            className={`flex items-start space-x-2.5 p-2 rounded-control transition-colors ${
                               isItemActive
-                                ? "bg-blue-500/10 dark:bg-blue-600/15 text-[#2b7fff]"
+                                ? "bg-blue-500/10 dark:bg-blue-600/15 text-accent"
                                 : "text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
                             }`}
                           >
                             <div
-                              className={`w-7 h-7 rounded-[5px] flex items-center justify-center shrink-0 mt-0.5 ${
+                              className={`w-7 h-7 rounded-small flex items-center justify-center shrink-0 mt-0.5 ${
                                 isItemActive
-                                  ? "bg-[#2b7fff] text-white"
+                                  ? "bg-action text-white"
                                   : "bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400"
                               }`}
                             >
                               <SubIcon className="w-3.5 h-3.5" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-ui font-bold text-slate-900 dark:text-white">
                                   {subItem.label}
                                 </span>
                                 {subItem.badge && (
                                   <span
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase ${
+                                    className={`px-1.5 py-0.2 rounded text-caption tabular-nums font-bold uppercase ${
                                       subItem.badge === "Revoke"
                                         ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                                        : "bg-blue-500/10 text-[#2b7fff] border border-blue-500/20"
+                                        : "bg-blue-500/10 text-accent border border-blue-500/20"
                                     }`}
                                   >
                                     {subItem.badge}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight line-clamp-1">
+                              <p className="text-caption text-slate-500 dark:text-slate-400 leading-snug">
                                 {subItem.description}
                               </p>
                             </div>
@@ -307,11 +347,11 @@ export function DashboardNav() {
       </div>
 
       {/* Mobile Hamburger Button */}
-      <div className="flex md:hidden items-center">
+      <div className="flex xl:hidden items-center">
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-1.5 rounded-[6px] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+          className="p-1.5 rounded-control border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           aria-label="Toggle navigation menu"
         >
           {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -320,15 +360,15 @@ export function DashboardNav() {
 
       {/* Mobile Accordion Menu */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 top-16 z-40 bg-black/50 backdrop-blur-sm md:hidden animate-fade-in">
-          <div className="bg-white dark:bg-[#070b16] border-b border-slate-200 dark:border-white/[0.08] p-4 max-h-[calc(100vh-4rem)] overflow-y-auto space-y-4 shadow-xl">
+        <div className="fixed inset-0 top-[4.75rem] z-40 bg-black/50 xl:hidden animate-fade-in">
+          <div className="bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-white/[0.08] p-4 max-h-[calc(100dvh-4.75rem)] overflow-y-auto space-y-4 shadow-xl">
             {/* Overview */}
             <Link
               href="/dashboard"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`flex items-center space-x-2.5 p-2.5 rounded-[8px] text-xs font-bold ${
+              className={`flex items-center space-x-2.5 p-2.5 rounded-panel text-ui font-bold ${
                 isOverviewActive
-                  ? "bg-[#2b7fff] text-white"
+                  ? "bg-action text-white"
                   : "text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.04]"
               }`}
             >
@@ -341,8 +381,8 @@ export function DashboardNav() {
               const GroupIcon = group.icon;
               return (
                 <div key={group.id} className="space-y-1">
-                  <div className="px-2.5 py-1 text-[11px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 flex items-center space-x-1.5">
-                    <GroupIcon className="w-3 h-3 text-[#2b7fff]" />
+                  <div className="px-2.5 py-1 text-caption tabular-nums uppercase font-bold text-slate-500 dark:text-slate-400 flex items-center space-x-1.5">
+                    <GroupIcon className="w-3 h-3 text-accent" />
                     <span>{group.label}</span>
                   </div>
                   <div className="space-y-0.5">
@@ -356,9 +396,9 @@ export function DashboardNav() {
                           key={subItem.href}
                           href={subItem.href}
                           onClick={() => setIsMobileMenuOpen(false)}
-                          className={`flex items-center justify-between p-2 rounded-[6px] text-xs font-medium ${
+                          className={`flex items-center justify-between p-2 rounded-control text-ui font-medium ${
                             isItemActive
-                              ? "bg-blue-500/10 text-[#2b7fff] font-bold"
+                              ? "bg-blue-500/10 text-accent font-bold"
                               : "text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.04]"
                           }`}
                         >
@@ -368,10 +408,10 @@ export function DashboardNav() {
                           </div>
                           {subItem.badge && (
                             <span
-                              className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase ${
+                              className={`px-1.5 py-0.2 rounded text-caption tabular-nums font-bold uppercase ${
                                 subItem.badge === "Revoke"
                                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                                  : "bg-blue-500/10 text-[#2b7fff] border border-blue-500/20"
+                                  : "bg-blue-500/10 text-accent border border-blue-500/20"
                               }`}
                             >
                               {subItem.badge}

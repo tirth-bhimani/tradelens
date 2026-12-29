@@ -25,7 +25,7 @@ export function DualEquityChart({
     return (
       <div
         style={{ height }}
-        className="flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded p-6 text-xs text-slate-500"
+        className="flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded p-6 text-ui text-slate-500"
       >
         Run a backtest simulation to generate dual equity curves
       </div>
@@ -88,26 +88,26 @@ export function DualEquityChart({
     <div
       ref={containerRef}
       data-testid="dual-equity-chart"
-      className={`card-zerodha-glass p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-[6px] bg-white dark:bg-[#090e1a] space-y-4 shadow-sm transition-all duration-200 ${className}`}
+      className={`surface-panel p-5 sm:p-6 border border-slate-200/80 dark:border-white/[0.08] rounded-control bg-white dark:bg-slate-900 space-y-4 shadow-sm transition-all duration-200 ${className}`}
     >
       {/* Header and Legend */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
             <span>Dual Equity Curve Visualizer</span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 font-semibold">
+            <span className="px-2 py-0.5 rounded text-caption tabular-nums bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 font-semibold">
               Live Replay Overlay
             </span>
           </h4>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-caption text-slate-500 dark:text-slate-400">
             Compare actual historical drawdown against the rule-enforced counterfactual equity path.
           </p>
         </div>
 
         {/* Legend */}
-        <div className="flex items-center space-x-4 text-xs font-mono">
+        <div className="flex items-center space-x-4 text-ui tabular-nums">
           <div className="flex items-center space-x-1.5">
-            <span className="w-3.5 h-0.5 bg-[#2b7fff] rounded-full" />
+            <span className="w-3.5 h-0.5 bg-brand rounded-full" />
             <span className="text-slate-600 dark:text-slate-400">Actual Equity</span>
           </div>
           <div className="flex items-center space-x-1.5">
@@ -127,8 +127,8 @@ export function DualEquityChart({
         >
           <defs>
             <linearGradient id={simGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="var(--chart-profit)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--chart-profit)" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -150,7 +150,7 @@ export function DualEquityChart({
                 <text
                   x={padding.left + chartWidth + 8}
                   y={y + 3}
-                  className="text-[10px] font-mono fill-slate-400 dark:fill-slate-500 select-none"
+                  className="text-caption tabular-nums fill-slate-400 dark:fill-slate-500 select-none"
                 >
                   {formatCurrencyINR(val)}
                 </text>
@@ -177,7 +177,7 @@ export function DualEquityChart({
           <path
             d={actualPath}
             fill="none"
-            stroke="#2b7fff"
+            stroke="var(--brand)"
             strokeWidth="1.8"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -188,7 +188,7 @@ export function DualEquityChart({
           <path
             d={simPath}
             fill="none"
-            stroke="#10b981"
+            stroke="var(--chart-profit)"
             strokeWidth="2.8"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -230,7 +230,7 @@ export function DualEquityChart({
                 cx={getX(hoverIndex)}
                 cy={getY(Number(points[hoverIndex].actual_equity))}
                 r="4"
-                fill="#2b7fff"
+                fill="var(--brand)"
                 stroke="#ffffff"
                 strokeWidth="1.5"
               />
@@ -238,7 +238,7 @@ export function DualEquityChart({
                 cx={getX(hoverIndex)}
                 cy={getY(Number(points[hoverIndex].simulated_equity))}
                 r="5"
-                fill="#10b981"
+                fill="var(--chart-profit)"
                 stroke="#ffffff"
                 strokeWidth="2"
               />
@@ -249,13 +249,13 @@ export function DualEquityChart({
         {/* Hover Crosshair Tooltip */}
         {activePoint && hoverIndex !== null && (
           <div
-            className="absolute top-2 left-4 pointer-events-none p-3.5 rounded-[6px] bg-white/95 dark:bg-[#070b16]/95 border border-slate-200/90 dark:border-white/[0.12] shadow-xl text-xs space-y-1.5 font-mono backdrop-blur-md z-20"
+            className="absolute top-2 left-4 pointer-events-none p-3.5 rounded-control bg-white/95 dark:bg-slate-950/95 border border-slate-200/90 dark:border-white/[0.12] shadow-xl text-ui space-y-1.5 tabular-nums z-20"
           >
-            <div className="text-[11px] text-slate-400 font-sans">
+            <div className="text-caption text-slate-400 font-sans">
               Point {hoverIndex + 1} of {points.length} • {activePoint.timestamp.slice(0, 16).replace("T", " ")}
             </div>
             <div className="flex items-center justify-between gap-6">
-              <span className="text-[#2b7fff]">Actual Equity:</span>
+              <span className="text-accent">Actual Equity:</span>
               <strong className="text-slate-900 dark:text-white tabular-nums">
                 {formatCurrencyINR(Number(activePoint.actual_equity))}
               </strong>
@@ -267,7 +267,7 @@ export function DualEquityChart({
               </strong>
             </div>
             {activePoint.is_skipped && (
-              <div className="pt-1 text-[11px] text-amber-500 flex items-center space-x-1 font-sans">
+              <div className="pt-1 text-caption text-amber-500 flex items-center space-x-1 font-sans">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Trade skipped by rule (capital preserved)</span>
               </div>

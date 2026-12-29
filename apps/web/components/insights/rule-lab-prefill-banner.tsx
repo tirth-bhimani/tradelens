@@ -45,20 +45,20 @@ export function RuleLabPrefillBanner() {
   return (
     <div
       data-testid="rule-lab-prefill-banner"
-      className="p-4 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1017] space-y-3"
+      className="p-4 rounded-small border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-[10px] font-semibold tracking-wider uppercase bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-mono">
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-small text-caption font-semibold tracking-wider uppercase bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
             <Sliders className="w-3 h-3 text-slate-400 dark:text-slate-500" />
             <span>Pre-filled Configuration</span>
           </div>
 
-          <h3 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">
+          <h3 className="text-ui font-bold text-slate-900 dark:text-white pt-0.5">
             Rule Configured: {ruleDisplayTitle}
           </h3>
 
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-ui text-slate-600 dark:text-slate-400">
             Parameters pre-loaded from diagnostic audit to simulate counter-factual guardrail impact.
           </p>
         </div>
@@ -75,20 +75,20 @@ export function RuleLabPrefillBanner() {
 
       {/* Extracted Parameters List */}
       <div className="flex flex-wrap gap-2 pt-1">
-        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 self-center">
+        <span className="text-caption font-medium text-slate-500 dark:text-slate-400 self-center">
           Active Parameters:
         </span>
         {Object.entries(params).length > 0 ? (
           Object.entries(params).map(([k, v]) => (
             <span
               key={k}
-              className="px-2 py-0.5 rounded-[3px] text-[11px] font-mono bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+              className="px-2 py-0.5 rounded-small text-caption tabular-nums bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
             >
               {k}: <strong className="font-semibold text-slate-900 dark:text-white">{v}</strong>
             </span>
           ))
         ) : (
-          <span className="px-2 py-0.5 rounded-[3px] text-[11px] font-mono bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+          <span className="px-2 py-0.5 rounded-small text-caption tabular-nums bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
             default: <strong className="font-semibold text-slate-900 dark:text-white">enabled</strong>
           </span>
         )}
@@ -97,7 +97,7 @@ export function RuleLabPrefillBanner() {
       <div className="pt-1 flex items-center gap-3">
         <button
           type="button"
-          className="btn-zerodha-primary text-xs py-1.5 px-3.5 inline-flex items-center space-x-1.5"
+          className="button-primary text-ui py-1.5 px-3.5 inline-flex items-center space-x-1.5"
           onClick={() => {
             alert(`Running deterministic replay backtest for ${ruleDisplayTitle} with 70/30 train/test split.`);
           }}

@@ -23,12 +23,12 @@ export function TradeTagPill({
     : "bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60";
 
   const sizeStyles =
-    size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs";
+    size === "sm" ? "px-2 py-0.5 text-caption" : "px-2.5 py-1 text-ui";
 
   return (
     <span
       data-testid="trade-tag-pill"
-      className={`inline-flex items-center gap-1 rounded-[3px] font-medium border ${colorStyles} ${sizeStyles} ${className} transition-colors`}
+      className={`inline-flex items-center gap-1 rounded-full font-medium border ${colorStyles} ${sizeStyles} ${className} transition-colors`}
       title={meta?.description || tag}
     >
       <span className="w-1 h-1 rounded-full shrink-0 bg-current opacity-70" />

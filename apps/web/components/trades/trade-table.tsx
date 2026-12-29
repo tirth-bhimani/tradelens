@@ -51,9 +51,11 @@ export function TradeTable({
 }: TradeTableProps) {
   const [tradeList, setTradeList] = useState<RoundTripTradeView[]>(trades);
 
-  React.useEffect(() => {
+  const [previous, setPrevious] = useState(trades);
+  if (previous !== trades) {
+    setPrevious(trades);
     setTradeList(trades);
-  }, [trades]);
+  }
   const [searchQuery, setSearchQuery] = useState("");
   const [outcome, setOutcome] = useState<OutcomeFilter>("ALL");
   const [segment, setSegment] = useState("ALL");
@@ -103,24 +105,24 @@ export function TradeTable({
   return (
     <div
       data-testid="trade-table-container"
-      className={`card-luminous rounded-[8px] border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] space-y-4 transition-colors shadow-sm ${className}`}
+      className={`surface-panel rounded-panel border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-900 space-y-4 transition-colors shadow-sm ${className}`}
     >
       {/* Table Header & Controls Bar */}
       <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800/80 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h3 className="text-ui font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Round-Trip Trade Journal
             </h3>
-            <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums">
+            <span className="text-ui text-slate-400 dark:text-slate-500 tabular-nums">
               ({filteredTrades.length} of {tradeList.length} trades)
             </span>
           </div>
 
           {/* Active Date Filter Chip if set from calendar */}
           {selectedDate && (
-            <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center space-x-2 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-ui text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               <span>Date: {selectedDate}</span>
               {onClearDateFilter && (
@@ -138,7 +140,7 @@ export function TradeTable({
         </div>
 
         {/* Filter Toolbar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-ui">
           {/* Keyword Search */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
@@ -150,12 +152,12 @@ export function TradeTable({
                 setCurrentPage(1);
               }}
               placeholder="Search symbol, notes..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1017] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full pl-8 pr-3 py-1.5 rounded-small border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
           </div>
 
           {/* Outcome Filter Buttons */}
-          <div className="flex rounded-[4px] p-0.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <div className="flex rounded-full p-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
             {(["ALL", "WINNERS", "LOSERS"] as OutcomeFilter[]).map((tab) => (
               <button
                 key={tab}
@@ -164,9 +166,9 @@ export function TradeTable({
                   setOutcome(tab);
                   setCurrentPage(1);
                 }}
-                className={`flex-1 py-1 rounded-[3px] text-center font-medium transition-colors ${
+                className={`flex-1 py-1 rounded-full text-center font-medium transition-colors ${
                   outcome === tab
-                    ? "bg-white dark:bg-[#0d131f] text-slate-900 dark:text-white shadow-sm"
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
                     : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -182,7 +184,7 @@ export function TradeTable({
               setSegment(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1017] text-slate-700 dark:text-slate-300 focus:outline-none"
+            className="px-2.5 py-1.5 rounded-small border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none"
           >
             <option value="ALL">All Segments</option>
             <option value="EQUITY">Equity (Cash)</option>
@@ -196,7 +198,7 @@ export function TradeTable({
               setSelectedTag(e.target.value as any);
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1017] text-slate-700 dark:text-slate-300 focus:outline-none"
+            className="px-2.5 py-1.5 rounded-small border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none"
           >
             <option value="ALL">All Psychological Tags</option>
             {allTags.map((tag) => (
@@ -210,7 +212,7 @@ export function TradeTable({
 
       {/* Main Ledger Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs tabular-nums border-collapse">
+        <table className="w-full text-left text-ui tabular-nums border-collapse">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/30 text-slate-500 dark:text-slate-400 font-medium">
               <th
@@ -260,7 +262,7 @@ export function TradeTable({
                   >
                     <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
                       <div>{trade.exitTime.slice(0, 10)}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-caption text-slate-400">
                         {trade.exitTime.slice(11, 16) || "Session"}
                       </div>
                     </td>
@@ -270,7 +272,7 @@ export function TradeTable({
                     </td>
 
                     <td className="py-3 px-3">
-                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <span className="px-1.5 py-0.5 rounded text-caption bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                         {trade.segment}
                       </span>
                     </td>
@@ -281,7 +283,7 @@ export function TradeTable({
 
                     <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
                       <div>{formatCurrencyINR(trade.entryPrice)}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-caption text-slate-400">
                         → {formatCurrencyINR(trade.exitPrice)}
                       </div>
                     </td>
@@ -300,7 +302,7 @@ export function TradeTable({
                       >
                         {formatSignedCurrency(trade.netPnl)}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-caption text-slate-400">
                         {formatPercentage(trade.returnPct, { includeSign: true })}
                       </div>
                     </td>
@@ -315,14 +317,14 @@ export function TradeTable({
                               {trade.tags && trade.tags.length > 0 ? (
                                 trade.tags.map((t) => <TradeTagPill key={t} tag={t} />)
                               ) : !violation ? (
-                                <span className="text-[11px] text-slate-400 italic">No tags</span>
+                                <span className="text-caption text-slate-400 italic">No tags</span>
                               ) : null}
                             </div>
                           </div>
                         );
                       })()}
                       {trade.notes && (
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-xs pt-1">
+                        <p className="text-caption text-slate-500 dark:text-slate-400 truncate max-w-xs pt-1">
                           &ldquo;{trade.notes}&rdquo;
                         </p>
                       )}
@@ -346,7 +348,7 @@ export function TradeTable({
               })
             ) : (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
+                <td colSpan={9} className="py-12 text-center text-ui text-slate-400">
                   No trades match the current filter criteria.
                 </td>
               </tr>
@@ -356,7 +358,7 @@ export function TradeTable({
       </div>
 
       {/* Pagination & Footer Controls */}
-      <div className="p-4 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div className="p-4 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-ui text-slate-500 dark:text-slate-400">
         <div className="flex items-center space-x-2">
           <span>Rows per page:</span>
           <select
@@ -365,7 +367,7 @@ export function TradeTable({
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1017]"
+            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
@@ -397,7 +399,7 @@ export function TradeTable({
       </div>
 
       {/* Slide-over editing drawer */}
-      <TradeDetailDrawer
+      <TradeDetailDrawer key={activeEditingTrade?.id}
         trade={activeEditingTrade}
         isOpen={Boolean(activeEditingTrade)}
         onClose={() => setActiveEditingTrade(null)}

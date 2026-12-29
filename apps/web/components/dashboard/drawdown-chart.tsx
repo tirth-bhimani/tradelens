@@ -30,7 +30,7 @@ export function DrawdownChart({
     return (
       <div
         style={{ height }}
-        className="flex flex-col items-center justify-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded p-6"
+        className="flex flex-col items-center justify-center text-ui text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded p-6"
       >
         <span>No drawdown data available for this timeframe</span>
       </div>
@@ -98,7 +98,7 @@ export function DrawdownChart({
       data-testid="drawdown-chart"
     >
       {/* Top status bar tooltip display when hovering */}
-      <div className="flex flex-wrap items-center justify-between text-xs pb-2 border-b border-slate-100 dark:border-slate-800/80 mb-2 min-h-[28px] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between text-ui pb-2 border-b border-slate-100 dark:border-slate-800/80 mb-2 min-h-[28px] tabular-nums">
         {activePoint ? (
           <>
             <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-300">
@@ -106,7 +106,7 @@ export function DrawdownChart({
                 {activePoint.date}
               </span>
               {activePoint.symbol && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-caption text-slate-600 dark:text-slate-300">
                   {activePoint.symbol}
                 </span>
               )}
@@ -127,7 +127,7 @@ export function DrawdownChart({
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-between w-full text-slate-500 dark:text-slate-400 text-[11px]">
+          <div className="flex items-center justify-between w-full text-slate-500 dark:text-slate-400 text-caption">
             <span>Underwater drawdown (capital degradation from peak)</span>
             <span className="text-rose-600 dark:text-rose-400 font-medium">
               Worst Dip: -{formatCurrencyINR(maxDDInr)} (-{formatPercentage(maxDDPct)})
@@ -145,8 +145,8 @@ export function DrawdownChart({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.30" />
+            <stop offset="0%" stopColor="var(--chart-loss)" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="var(--chart-loss)" stopOpacity="0.30" />
           </linearGradient>
         </defs>
 
@@ -165,7 +165,7 @@ export function DrawdownChart({
             <text
               x={width - padding.right + 8}
               y={y + 3.5}
-              className="fill-slate-400 dark:fill-slate-500 text-[10px] font-sans tabular-nums select-none"
+              className="fill-slate-400 dark:fill-slate-500 text-caption font-sans tabular-nums select-none"
             >
               {idx === 0 ? "0.0%" : `-${pctVal.toFixed(1)}%`}
             </text>
@@ -179,7 +179,7 @@ export function DrawdownChart({
         <path
           d={linePath}
           fill="none"
-          stroke="#f43f5e"
+          stroke="var(--chart-loss)"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -201,8 +201,8 @@ export function DrawdownChart({
               cx={activeCoord.x}
               cy={activeCoord.y}
               r="4"
-              fill="#f43f5e"
-              stroke="#ffffff"
+              fill="var(--chart-loss)"
+              stroke="var(--surface)"
               strokeWidth="1.5"
             />
           </g>

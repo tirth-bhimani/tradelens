@@ -27,17 +27,9 @@ export function TradeDetailDrawer({
   onClose,
   onUpdateTrade,
 }: TradeDetailDrawerProps) {
-  const [notes, setNotes] = useState("");
-  const [selectedTags, setSelectedTags] = useState<PsychologicalTag[]>([]);
+  const [notes, setNotes] = useState(trade?.notes || "");
+  const [selectedTags, setSelectedTags] = useState<PsychologicalTag[]>(trade?.tags || []);
   const [savedSuccess, setSavedSuccess] = useState(false);
-
-  useEffect(() => {
-    if (trade) {
-      setNotes(trade.notes || "");
-      setSelectedTags(trade.tags || []);
-      setSavedSuccess(false);
-    }
-  }, [trade]);
 
   useEffect(() => {
     if (isOpen) {
@@ -80,7 +72,7 @@ export function TradeDetailDrawer({
       className="fixed inset-0 z-50 flex justify-end bg-black/60 transition-opacity"
       data-testid="trade-detail-drawer"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#0c1017] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200">
+      <div className="w-full max-w-md sm:rounded-l-panel bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-elevated flex flex-col h-full animate-in slide-in-from-right duration-200">
         {/* Header */}
         <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
@@ -105,9 +97,9 @@ export function TradeDetailDrawer({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {/* Trade KPI Overview */}
-          <div className="p-4 rounded-[4px] bg-slate-50 dark:bg-[#0d131f] border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-4 rounded-small bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400">Net Realized P&L</span>
+              <span className="text-ui text-slate-500 dark:text-slate-400">Net Realized P&L</span>
               <span
                 className={`text-lg font-bold tabular-nums ${
                   isNetPositive
@@ -119,7 +111,7 @@ export function TradeDetailDrawer({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs tabular-nums">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-ui tabular-nums">
               <div>
                 <span className="text-slate-400">Entry: </span>
                 <span className="text-slate-700 dark:text-slate-300 font-medium">
@@ -144,7 +136,7 @@ export function TradeDetailDrawer({
                   {formatCurrencyINR(trade.charges)}
                 </span>
               </div>
-              <div className="col-span-2 text-[11px] text-slate-400 pt-1">
+              <div className="col-span-2 text-caption text-slate-400 pt-1">
                 <span>Timestamp: {new Date(trade.exitTime).toLocaleString("en-IN")}</span>
               </div>
             </div>
@@ -152,7 +144,7 @@ export function TradeDetailDrawer({
 
           {/* Active Psychological Tags */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center space-x-1.5 text-ui font-semibold text-slate-700 dark:text-slate-300">
               <Tag className="w-3.5 h-3.5 text-slate-400" />
               <span>Assigned Tags</span>
             </div>
@@ -162,14 +154,14 @@ export function TradeDetailDrawer({
                   <TradeTagPill key={t} tag={t} onRemove={() => toggleTag(t)} />
                 ))
               ) : (
-                <span className="text-xs text-slate-400 italic">No tags selected</span>
+                <span className="text-ui text-slate-400 italic">No tags selected</span>
               )}
             </div>
           </div>
 
           {/* Tag Selector Palette */}
           <div className="space-y-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-caption font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Add Execution & Psychological Tags
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -181,12 +173,12 @@ export function TradeDetailDrawer({
                     key={tag}
                     type="button"
                     onClick={() => toggleTag(tag)}
-                    className={`px-2.5 py-1 rounded-[3px] text-xs font-medium border transition-colors ${
+                    className={`px-2.5 py-1 rounded-small text-ui font-medium border transition-colors ${
                       isSelected
                         ? isDisciplined
                           ? "bg-emerald-600 text-white border-emerald-600"
                           : "bg-rose-600 text-white border-rose-600"
-                        : "bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
                     {isSelected && <Check className="w-3 h-3 inline mr-1" />}
@@ -199,7 +191,7 @@ export function TradeDetailDrawer({
 
           {/* Journal Notes Textarea */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center space-x-1.5 text-ui font-semibold text-slate-700 dark:text-slate-300">
               <FileText className="w-3.5 h-3.5 text-slate-400" />
               <span>Trader Journal Notes</span>
             </div>
@@ -208,28 +200,28 @@ export function TradeDetailDrawer({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="What triggered this entry? Did you follow your risk management rules? What would you do differently?"
-              className="w-full text-xs p-3 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d131f] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full text-ui p-3 rounded-small border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-[#0d131f]">
-          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
+          <span className="text-ui text-emerald-600 dark:text-emerald-400 font-medium">
             {savedSuccess && "Changes saved!"}
           </span>
           <div className="flex items-center space-x-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-[4px] border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="px-3 py-1.5 rounded-small border border-slate-200 dark:border-slate-700 text-ui font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="btn-zerodha-primary text-xs py-1.5 px-4"
+              className="button-primary text-ui py-1.5 px-4"
             >
               Save Annotation
             </button>

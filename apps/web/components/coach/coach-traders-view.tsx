@@ -16,8 +16,8 @@ interface CoachTradersViewProps {
 export function CoachTradersView({ initialRoster, initialStats }: CoachTradersViewProps) {
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inspectTraderId, setInspectTraderId] = useState<string | null>(null);
-  const [roster] = useState<StudentRosterItem[]>(initialRoster);
-  const [stats] = useState<CohortAggregateStats>(initialStats);
+  const roster = initialRoster;
+  const stats = initialStats;
 
   const handleInviteCreated = (invite: CoachInvitation) => {
     // Optionally trigger notification
@@ -26,22 +26,18 @@ export function CoachTradersView({ initialRoster, initialStats }: CoachTradersVi
   return (
     <div className="space-y-6">
       {/* 1. Header Banner */}
-      <div className="card-luminous p-6 sm:p-7 relative overflow-hidden transition-colors border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#090e1a] shadow-xs">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 w-80 h-80 rounded-full bg-blue-500/10 dark:bg-blue-600/10 blur-3xl"
-        />
+      <div className="page-intro">
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="intro-layout">
           <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-[5px] bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 text-xs font-mono font-medium">
-              <GraduationCap className="w-3.5 h-3.5 text-[#2b7fff]" />
+            <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-small bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 text-ui tabular-nums font-medium">
+              <GraduationCap className="w-3.5 h-3.5 text-accent" />
               <span>COACH &amp; MENTORSHIP ROSTER • TRAFFIC-LIGHT RISK SUPERVISION</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Student Cohort Dashboard
             </h1>
-            <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl">
+            <p className="text-ui md:text-copy text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl">
               Supervise mentee discipline, trade execution cadence, and behavioral leak patterns. Read-only permissions are enforced via database-level Row-Level Security with trader consent sovereignty.
             </p>
           </div>
@@ -50,7 +46,7 @@ export function CoachTradersView({ initialRoster, initialStats }: CoachTradersVi
             <button
               type="button"
               onClick={() => setIsInviteOpen(true)}
-              className="kiro-btn-cta !h-9 !px-4 text-xs font-bold inline-flex items-center space-x-1.5 shadow-[0_0_15px_-3px_rgba(43,127,255,0.4)]"
+              className="button-primary !h-9 !px-4 text-ui font-bold inline-flex items-center space-x-1.5 shadow-panel"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Invite Student</span>
@@ -70,7 +66,7 @@ export function CoachTradersView({ initialRoster, initialStats }: CoachTradersVi
       />
 
       {/* 4. Deep Read-Only Trader Analytics Inspection Modal */}
-      <TraderDetailModal
+      <TraderDetailModal key={inspectTraderId}
         traderId={inspectTraderId}
         onClose={() => setInspectTraderId(null)}
       />
