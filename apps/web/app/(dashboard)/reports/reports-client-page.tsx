@@ -1,27 +1,55 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { generateWeeklyReportAction } from "@/lib/reports/report-actions";
 import { WeeklyReportSummary } from "@/lib/reports/report-types";
 import { ReportCard } from "@/components/reports/report-card";
 import { WeeklySummaryView } from "@/components/reports/weekly-summary-view";
-import { FileText, Calendar, Sparkles, UploadCloud } from "lucide-react";
+import { FileText, Sparkles } from "lucide-react";
 
 interface ReportsClientPageProps {
+  lastTrade?: string | null;
+  children: React.ReactNode;
   initialReports: WeeklyReportSummary[];
   initialLatest: WeeklyReportSummary | null;
 }
 
-export function ReportsClientPage({ initialReports, initialLatest }: ReportsClientPageProps) {
+function monday(date: string) {
+  const day = new Date(date);
+  day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+  return day.toISOString().slice(0, 10);
+}
+
+export function ReportsClientPage({ initialReports, initialLatest, lastTrade, children }: ReportsClientPageProps) {
   const [reports, setReports] = useState<WeeklyReportSummary[]>(initialReports);
   const [selectedReport, setSelectedReport] = useState<WeeklyReportSummary | null>(
     initialLatest || initialReports[0] || null
   );
 
-  const handleReportGenerated = (newReport: WeeklyReportSummary) => {
-    setReports((prev) => [newReport, ...prev]);
-    setSelectedReport(newReport);
-  };
+  const [date, setDate] = useState(lastTrade ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const week = date ? monday(date) : "";
+
+  async function generate() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await generateWeeklyReportAction(week);
+      const report = result.report;
+      if (!result.success || !report) {
+        setError(result.error || "Unable to generate report.");
+        return;
+      }
+      setReports(prev => [report, ...prev.filter(r => r.week_start_date !== report.week_start_date)]
+        .sort((a, b) => b.week_start_date.localeCompare(a.week_start_date)));
+      setSelectedReport(report);
+    } catch {
+      setError("Unable to generate report. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -45,31 +73,28 @@ export function ReportsClientPage({ initialReports, initialLatest }: ReportsClie
         </div>
       </div>
 
-      {/* Main Layout: Clean Empty State or Archive List + Viewer */}
-      {reports.length === 0 ? (
-        <div className="surface-panel p-8 sm:p-12 text-center space-y-4 border border-dashed border-slate-300 dark:border-white/[0.12] rounded-panel bg-slate-50/50 dark:bg-slate-950">
-          <div className="w-14 h-14 rounded-panel bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 mx-auto flex items-center justify-center shadow-sm">
-            <FileText className="w-7 h-7" />
+      {children}
+      {lastTrade && (
+        <div className="surface-panel p-5 space-y-3 print:hidden">
+          <p className="text-ui">Choose any trading date to generate a Monday–Sunday report. The latest closed trade was on {lastTrade}.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-ui font-semibold">
+              Trading date
+              <input type="date" value={date} disabled={busy}
+                onChange={event => { setDate(event.target.value); setError(null); }}
+                className="ml-2 rounded-small border border-slate-300 bg-transparent px-3 py-2" />
+            </label>
+            {week && <span className="text-ui">Week starting {week} (UTC)</span>}
+            <button type="button" className="button-primary" disabled={busy || !week} onClick={generate}>
+              <Sparkles className="h-4 w-4" />
+              {busy ? "Generating…" : "Generate Report"}
+            </button>
           </div>
-          <div className="max-w-md mx-auto space-y-1.5">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              No Weekly Reports Generated Yet
-            </h2>
-            <p className="text-ui sm:text-copy text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
-              Your weekly performance archive is clean and private. Once you import broker tradebooks, TradeLens compiles automated weekly performance audits, rule adherence scores, and exportable PDFs.
-            </p>
-          </div>
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/imports"
-              className="button-primary !h-9 !px-4 text-ui font-bold inline-flex items-center space-x-1.5 shadow-panel"
-            >
-              <UploadCloud className="w-4 h-4" />
-              <span>Import Tradebook</span>
-            </Link>
-          </div>
+          {error && <p role="alert" className="text-ui text-rose-600 dark:text-rose-300">{error}</p>}
         </div>
-      ) : (
+      )}
+
+      {reports.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Archive Weeks List (Hidden in print) */}
           <div className="lg:col-span-4 space-y-3 print:hidden">
@@ -94,10 +119,7 @@ export function ReportsClientPage({ initialReports, initialLatest }: ReportsClie
           {/* Right Column: Active Weekly Report Viewer (Takes full width in print) */}
           <div className="lg:col-span-8 print:col-span-12">
             {selectedReport ? (
-              <WeeklySummaryView
-                report={selectedReport}
-                onReportGenerated={handleReportGenerated}
-              />
+              <WeeklySummaryView report={selectedReport} />
             ) : (
               <div className="p-12 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400">
                 Select a report from the archive to view details.

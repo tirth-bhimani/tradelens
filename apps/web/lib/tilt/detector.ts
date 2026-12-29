@@ -36,9 +36,9 @@ export function detectTiltCascades(
   // Parse and sort trades chronologically
   const parsed = rawTrades
     .map((t) => {
-      const entryTime = new Date(t.entry_time || t.open_time || t.created_at || Date.now());
-      const exitTime = new Date(t.exit_time || t.close_time || entryTime.getTime() + 15 * 60000);
-      const netPnl = Number(t.net_pnl ?? t.pnl ?? 0);
+      const entryTime = new Date(t.entryTime || t.entry_time || t.open_time || t.created_at || Date.now());
+      const exitTime = new Date(t.exitTime || t.exit_time || t.close_time || entryTime.getTime() + 15 * 60000);
+      const netPnl = Number(t.netPnl ?? t.net_pnl ?? t.pnl ?? 0);
       const qty = Math.abs(Number(t.quantity ?? t.qty ?? 1));
       const symbol = t.symbol || t.tradingsymbol || "EQUITY";
 
@@ -49,8 +49,8 @@ export function detectTiltCascades(
         exitTime,
         netPnl,
         qty,
-        entryPrice: Number(t.entry_price ?? t.price ?? 100),
-        exitPrice: Number(t.exit_price ?? 100),
+        entryPrice: Number(t.entryPrice ?? t.entry_price ?? t.price ?? 100),
+        exitPrice: Number(t.exitPrice ?? t.exit_price ?? t.price ?? 100),
       };
     })
     .sort((a, b) => a.entryTime.getTime() - b.entryTime.getTime());

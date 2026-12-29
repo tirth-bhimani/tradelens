@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { WeeklyReportSummary } from "@/lib/reports/report-types";
-import { generateWeeklyReportAction } from "@/lib/reports/report-actions";
 import {
   Printer,
   Sparkles,
@@ -15,18 +14,13 @@ import {
   CheckCircle2,
   HelpCircle,
   FileText,
-  Loader2,
 } from "lucide-react";
 
 interface WeeklySummaryViewProps {
   report: WeeklyReportSummary;
-  onReportGenerated?: (newReport: WeeklyReportSummary) => void;
 }
 
-export function WeeklySummaryView({ report, onReportGenerated }: WeeklySummaryViewProps) {
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generationMsg, setGenerationMsg] = useState<string | null>(null);
-
+export function WeeklySummaryView({ report }: WeeklySummaryViewProps) {
   const isProfit = report.net_pnl >= 0;
   const pnlSign = isProfit ? "+" : "";
   const formattedNetPnl = `${pnlSign}₹${report.net_pnl.toLocaleString("en-IN", {
@@ -48,25 +42,6 @@ export function WeeklySummaryView({ report, onReportGenerated }: WeeklySummaryVi
     }
   };
 
-  const handleGenerateOnDemand = async () => {
-    setIsGenerating(true);
-    setGenerationMsg(null);
-    try {
-      const res = await generateWeeklyReportAction();
-      if (res.success && res.report) {
-        setGenerationMsg("Weekly report generated successfully.");
-        if (onReportGenerated) {
-          onReportGenerated(res.report);
-        }
-      } else {
-        setGenerationMsg(res.error || "Generation failed.");
-      }
-    } catch {
-      setGenerationMsg("An error occurred during generation.");
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   return (
     <div className="space-y-6 print:space-y-4 printable-report">
@@ -81,21 +56,6 @@ export function WeeklySummaryView({ report, onReportGenerated }: WeeklySummaryVi
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* On-Demand Generate Action */}
-          <button
-            onClick={handleGenerateOnDemand}
-            disabled={isGenerating}
-            className="button-outline !h-8 !px-3 text-ui font-semibold inline-flex items-center space-x-1.5"
-            title="Compile fresh weekly summary report"
-          >
-            {isGenerating ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            )}
-            <span>Generate Report Now</span>
-          </button>
-
           {/* Print / Save PDF Trigger */}
           <button
             onClick={handlePrint}
@@ -108,11 +68,6 @@ export function WeeklySummaryView({ report, onReportGenerated }: WeeklySummaryVi
         </div>
       </div>
 
-      {generationMsg && (
-        <div className="p-3 text-ui rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-medium print:hidden">
-          {generationMsg}
-        </div>
-      )}
 
       {/* Interactive On-Screen Report (Hidden when Printing) */}
       <div className="space-y-6 print:hidden">

@@ -3,11 +3,10 @@ import Link from "next/link";
 import {
   Flame,
   ShieldCheck,
-  UploadCloud,
-  Sliders,
   Info,
   Beaker,
 } from "lucide-react";
+import { emptyJournalMessage } from "@/components/trades/analytics-empty";
 import { detectTiltCascades } from "@/lib/tilt/detector";
 import { getUserTradesAction } from "@/lib/trades/actions";
 import { TiltAutopsyView } from "@/components/tilt/tilt-autopsy-view";
@@ -18,7 +17,7 @@ export const metadata = {
 };
 
 export default async function TiltAutopsyPage() {
-  const { trades } = await getUserTradesAction();
+  const { trades, error, isFromDb } = await getUserTradesAction();
   // Compute cascades strictly from user trades (never show fake sample cascades to authenticated users)
   const overview = detectTiltCascades(trades, { fallbackToSample: false });
 
@@ -49,13 +48,6 @@ export default async function TiltAutopsyPage() {
               <Beaker className="w-3.5 h-3.5 text-accent" />
               <span>Open Rule Lab</span>
             </Link>
-            <Link
-              href="/imports"
-              className="button-primary !h-9 !px-4 text-ui font-bold inline-flex items-center space-x-1.5 shadow-panel"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Import Tradebook</span>
-            </Link>
           </div>
         </div>
       </div>
@@ -69,27 +61,20 @@ export default async function TiltAutopsyPage() {
       </div>
 
       {/* Main Interactive Autopsy Container or Clean Empty State */}
-      {overview.cascades.length === 0 ? (
+      {error || !isFromDb ? (
+        <p role="alert">Unable to load trades. Refresh the page to retry.</p>
+      ) : !trades.length ? await emptyJournalMessage() : overview.cascades.length === 0 ? (
         <div className="surface-panel p-10 text-center space-y-4 border border-dashed border-slate-300 dark:border-white/[0.12] rounded-panel bg-slate-50/50 dark:bg-white/[0.01]">
           <div className="w-12 h-12 rounded-control bg-emerald-50 dark:bg-emerald-950/30 text-emerald-500 border border-emerald-200 dark:border-emerald-800/40 mx-auto flex items-center justify-center">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div className="max-w-md mx-auto space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Zero Tilt Cascades Detected
+              {trades.length === 1 ? "One closed trade found" : "No tilt cascades detected"}
             </h3>
             <p className="text-ui text-slate-500 dark:text-slate-400 leading-relaxed font-sans">
-              No revenge spirals, rapid-fire re-entry compressions, or oversized lot creep found. Upload your broker tradebook to audit your execution discipline.
+              {trades.length === 1 ? "Tilt detection needs at least two closed trades." : `Analyzed ${trades.length} closed trades. No rapid re-entry followed a qualifying loss.`}
             </p>
-          </div>
-          <div className="pt-2">
-            <Link
-              href="/imports"
-              className="button-primary !h-9 !px-4 text-ui font-bold inline-flex items-center space-x-1.5 shadow-panel"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Import Tradebook</span>
-            </Link>
           </div>
         </div>
       ) : (
