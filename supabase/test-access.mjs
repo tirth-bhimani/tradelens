@@ -35,6 +35,25 @@ try {
     if (file === "20261228000001_secure_tenant_access.sql") {
       await rehearseRecovery(db, sql);
     }
+    if (file === "20261229000002_revoke_former_coaches.sql") {
+      // Rehearse the upgrade with an existing grant and an unused invitation.
+      for (const id of [trader,coach]) {
+        await db.query("insert into auth.users values ($1,$2,'{}')", [id,id+"@example.org"]);
+      }
+      await db.query("update profiles set role='coach' where id=$1",[coach]);
+      await login(coach);
+      const previous = await scalar("select create_coach_invite(7)");
+      await scalar("select create_coach_invite(7)");
+      await login(trader);
+      await scalar("select accept_coach_invite($1)",[previous.invite_token]);
+      await db.exec("reset role");
+      await db.query("update profiles set role='trader' where id=$1",[coach]);
+      await db.exec(sql);
+      assert.equal(await scalar("select count(*)::int from coach_access where status='revoked' and revoked_at is not null"),1);
+      assert.equal(await scalar("select count(*)::int from coach_invitations where status='revoked'"),1);
+      await db.query("delete from auth.users where id in ($1,$2)",[trader,coach]);
+      continue;
+    }
     await db.exec(sql);
   }
   for (const id of [trader,coach,other]) {
@@ -91,7 +110,24 @@ try {
   assert.equal(await scalar("select coach_trade_history($1)",[trader]),null);
   assert.equal(await scalar("select count(*)::int from coach_notes"),0);
   await assert.rejects(db.exec("update coach_access set status='active'"),/permission denied/);
+  const fresh = await scalar("select create_coach_invite(7)");
+  const unused = await scalar("select create_coach_invite(7)");
   await login(trader);
+  await scalar("select accept_coach_invite($1)",[fresh.invite_token]);
+  await db.exec("reset role");
+  const setCoachRole = role => db.query("update profiles set role=$1 where id=$2",[role,coach]);
+  await setCoachRole("client_admin");
+  assert.equal(await scalar("select status from coach_access where coach_id=$1",[coach]),"active");
+  await setCoachRole("trader");
+  assert.equal(await scalar("select status from coach_access where coach_id=$1",[coach]),"revoked");
+  assert.equal(await scalar("select status from coach_invitations where invite_token=$1",[unused.invite_token]),"revoked");
+  await assert.rejects(db.query("update coach_access set status='active' where coach_id=$1",[coach]),/Coach role required/);
+  await setCoachRole("coach");
+  await login(coach);
+  assert.equal(await scalar("select coach_trade_history($1)",[trader]),null);
+  assert.equal(await scalar("select count(*)::int from coach_notes"),0);
+  await login(trader);
+  await assert.rejects(db.query("select accept_coach_invite($1)",[unused.invite_token]),/no rows/);
   await db.exec("select delete_user_account(); reset role;");
   assert.equal(await scalar("select count(*)::int from auth.users"),2);
   const provisioning = readFileSync(new URL("../deploy/provision-worker.sql", import.meta.url), "utf8");

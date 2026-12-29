@@ -1,4 +1,5 @@
 import type { CookieOptions } from "@supabase/ssr";
+import { isPublicKey } from "./public-key.mjs";
 
 export const sessionOptions = {
   httpOnly: true,
@@ -11,7 +12,7 @@ export const sessionOptions = {
 export function supabaseConfig() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !supabaseAnonKey || supabaseAnonKey.startsWith("sb_secret_") ||
+  if (!supabaseUrl || !supabaseAnonKey || !isPublicKey(supabaseAnonKey) ||
       (process.env.NODE_ENV === "production" && new URL(supabaseUrl).protocol !== "https:")) {
     throw new Error("Invalid Supabase configuration");
   }

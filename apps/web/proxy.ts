@@ -3,23 +3,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { authRateLimiter } from "@/lib/security/rate-limiter";
 
+const privateHeaders = { "Cache-Control": "private, no-store" };
+
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const prod = process.env.NODE_ENV === "production";
   const origin = process.env.NEXT_PUBLIC_APP_URL || (prod ? "" : request.nextUrl.origin);
   if (!origin || (prod && !origin.startsWith("https://"))) {
-    return new NextResponse("Invalid site configuration", { status: 503 });
+    return new NextResponse("Invalid site configuration", { status: 503, headers: privateHeaders });
   }
   const write = !["GET", "HEAD", "OPTIONS"].includes(request.method);
   if (write && path !== "/api/reports/cron" && request.headers.get("origin") !== new URL(origin).origin) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403, headers: privateHeaders });
   }
   if (write && ["/login", "/signup"].includes(path)) {
     // Only trust a header explicitly overwritten by the deployment's ingress.
     const header = process.env.TRUSTED_CLIENT_IP_HEADER;
     const ip = header && request.headers.get(header);
     if (ip && isIP(ip) && !authRateLimiter.check(ip).allowed) {
-      return NextResponse.json({ error: "Try later" }, { status: 429 });
+      return NextResponse.json({ error: "Try later" }, { status: 429, headers: privateHeaders });
     }
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");

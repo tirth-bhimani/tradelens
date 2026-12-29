@@ -10,7 +10,11 @@ export const dynamic = "force-dynamic";
  * Generates and streams a downloadable ZIP containing sanitized CSVs
  * of all user trading records and manifest per DPDP Act 2023 Sec 11 & 12.
  */
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") {
+    return NextResponse.json({ error: "Open exports from your data settings." }, { status: 403 });
+  }
   try {
     const supabase = await createClient();
     const {

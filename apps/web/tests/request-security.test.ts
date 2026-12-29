@@ -1,4 +1,5 @@
-import { sessionCookie } from "@/lib/supabase/config";
+import { sessionCookie, supabaseConfig } from "@/lib/supabase/config";
+import { GET as download } from "@/app/api/user/export/route";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST as translate } from "@/app/api/rules/translate/route";
@@ -30,6 +31,27 @@ afterEach(() => {
 });
 
 describe("HTTP boundaries", () => {
+  it("keeps privileged keys out of public Supabase configuration", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    const key = (role: string) => "header." + Buffer.from(JSON.stringify({ role })).toString("base64url") + ".signature";
+    for (const secret of ["sb_secret_example", key("service_role"), key("authenticated")]) {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", secret);
+      expect(supabaseConfig).toThrow("Invalid Supabase configuration");
+    }
+    for (const pub of [key("anon"), "sb_publishable_example"]) {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", pub);
+      expect(supabaseConfig().supabaseAnonKey).toBe(pub);
+    }
+  });
+
+  it.each(["cross-site", "same-site", "same-origin", "none"])("checks %s export initiators", async siteType => {
+    session(null);
+    const res = await download(new NextRequest(site + "/api/user/export", {
+      headers: { "sec-fetch-site": siteType },
+    }));
+    expect(res.status).toBe(["same-origin", "none"].includes(siteType) ? 401 : 403);
+  });
+
   it.each(["/settings/data", "/coach/consent", "/rules", "/reports", "/tilt-autopsy", "/insights"])(
     "protects %s", path => expect(isProtectedRoute(path)).toBe(true)
   );
@@ -38,7 +60,9 @@ describe("HTTP boundaries", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", site);
     const forged = request();
     forged.headers.set("origin", "https://other.example.org");
-    expect((await proxy(forged)).status).toBe(403);
+    const denied = await proxy(forged);
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get("Cache-Control")).toContain("no-store");
     const redirected = await proxy(new NextRequest(site + "/coach/consent?token=abc"));
     const url = new URL(redirected.headers.get("location")!);
     expect(url.origin).toBe(site);
