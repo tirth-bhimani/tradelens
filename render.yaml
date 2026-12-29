@@ -3,7 +3,7 @@ services:
   - type: web
     name: tradelens-preview
     runtime: docker
-    branch: review/security-and-ui
+    branch: main
     region: singapore
     plan: free
     autoDeployTrigger: "off"
