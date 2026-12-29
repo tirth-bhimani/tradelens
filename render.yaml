@@ -1,0 +1,16 @@
+
+services:
+  - type: web
+    name: tradelens-preview
+    runtime: docker
+    branch: review/security-and-ui
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/render.Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
