@@ -5,7 +5,7 @@ import psycopg
 from psycopg.rows import dict_row
 import pytest
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/tradelens")
+DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
 EXPECTED_TABLES = [
     "profiles",
@@ -28,15 +28,14 @@ EXPECTED_TABLES = [
 
 @pytest.fixture
 def db_conn() -> Generator[psycopg.Connection, None, None]:
-    """Database connection fixture. Skips tests if database is unreachable."""
-    try:
-        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=2)
-    except Exception as exc:
-        pytest.skip(f"Database at {DATABASE_URL} is unreachable ({exc}). Skipping DB integration tests.")
-    try:
-        yield conn
-    finally:
-        conn.close()
+    """Only run integration checks on an explicitly selected test database."""
+    if not DATABASE_URL:
+        pytest.skip("TEST_DATABASE_URL is unset")
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=5) as conn:
+        try:
+            yield conn
+        finally:
+            conn.rollback()
 
 
 def test_all_expected_tables_exist(db_conn: psycopg.Connection) -> None:
@@ -135,20 +134,6 @@ def test_cross_tenant_rls_isolation(db_conn: psycopg.Connection) -> None:
     tenant_b = uuid.uuid4()
 
     with db_conn.cursor() as cur:
-        # Create non-superuser role to enforce RLS
-        cur.execute(
-            """
-            DO $$
-            BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated_trader') THEN
-                    CREATE ROLE authenticated_trader NOLOGIN;
-                    GRANT USAGE ON SCHEMA public TO authenticated_trader;
-                    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO authenticated_trader;
-                END IF;
-            END $$;
-            """
-        )
-
         # Seed profiles
         cur.execute(
             "INSERT INTO profiles (id, email, display_name) VALUES (%s, %s, %s)",
@@ -174,11 +159,11 @@ def test_cross_tenant_rls_isolation(db_conn: psycopg.Connection) -> None:
             """,
             (trade_id, tenant_a),
         )
-    db_conn.commit()
+
 
     # Now simulate session as Tenant B under RLS
     with db_conn.cursor() as cur:
-        cur.execute("SET ROLE authenticated_trader")
+        cur.execute("SET LOCAL ROLE authenticated")
         cur.execute("SELECT set_config('request.jwt.claim.sub', %s, true)", (str(tenant_b),))
 
         # 1. Tenant B SELECT: MUST return 0 rows for Tenant A's trade

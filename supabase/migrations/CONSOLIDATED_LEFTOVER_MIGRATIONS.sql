@@ -1,3 +1,9 @@
+-- Legacy setup only. Use the numbered migrations for new environments.
+DO $$ BEGIN
+  IF to_regprocedure('public.consume_request(text)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Do not reapply legacy policies after security hardening';
+  END IF;
+END $$;
 -- ==============================================================================
 -- TRADELENS CONSOLIDATED LEFTOVER MIGRATIONS
 -- Run this in your Supabase Dashboard SQL Editor (takes ~5 seconds).
@@ -210,10 +216,3 @@ REVOKE EXECUTE ON FUNCTION public.delete_user_account() FROM public;
 GRANT EXECUTE ON FUNCTION public.delete_user_account() TO authenticated;
 
 -- ------------------------------------------------------------------------------
--- 5. Purge Any Unimported Default / Mock Trades & Legacy Sample Weekly Reports
--- ------------------------------------------------------------------------------
-DELETE FROM public.trades WHERE import_id IS NULL;
-
-DELETE FROM public.weekly_reports 
-WHERE week_start_date IN ('2026-10-12', '2026-10-05', '2026-09-28') 
-  AND top_behavioral_leak = 'Revenge trading after opening session loss';

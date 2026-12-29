@@ -14,7 +14,7 @@ from app.models.reconciliation import (
     BrokerSymbolSummary,
 )
 from app.models.trade import OpenPosition, PairedTrade
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 
 def create_trade(

@@ -23,7 +23,7 @@ import pytest
 from app.engine.core_metrics import CoreMetricsEngine
 from app.main import app
 from app.models.trade import PairedTrade
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 
 def create_trade(

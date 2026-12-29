@@ -1,7 +1,7 @@
 """Tests for TradeLens Natural Language to JSON Rule Translator (Task 20)."""
 
 import pytest
-from fastapi.testclient import TestClient
+from tests.conftest import TestClient
 
 from app.main import app
 from app.rules.translator import (

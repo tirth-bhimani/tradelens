@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from typing import Any, Optional
+from uuid import UUID
+from app.journal import commit_import
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
@@ -87,7 +89,7 @@ async def upload_csv_stream(file: UploadFile = File(...)) -> CsvValidationRespon
             detail="Only .csv files are supported.",
         )
 
-    content_bytes = await file.read()
+    content_bytes = await file.read(MAX_FILE_SIZE_BYTES + 1)
     if len(content_bytes) > MAX_FILE_SIZE_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -127,12 +129,18 @@ async def upload_csv_stream(file: UploadFile = File(...)) -> CsvValidationRespon
 )
 async def parse_csv(payload: ParseCsvRequest) -> ParseResult:
     """Parse CSV tradebook into typed RawFillCreate models using universal auto-detection or custom mapping."""
+    return parse_payload(payload)
+
+
+def parse_payload(payload: ParseCsvRequest) -> ParseResult:
     if not payload.file_name.lower().endswith(".csv"):
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             detail="Only .csv files can be parsed.",
         )
 
+    if len(payload.content.encode("utf-8")) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="File too large")
     # Sanitize formulas before parsing (defense-in-depth)
     sanitized_text, _ = sanitize_csv_stream(payload.content)
 
@@ -142,3 +150,27 @@ async def parse_csv(payload: ParseCsvRequest) -> ParseResult:
         import_id=payload.import_id,
         user_id=payload.user_id,
     )
+
+
+class BatchIdentity(BaseModel):
+    user_id: UUID
+    import_id: UUID
+
+
+@router.post("/commit")
+def commit(payload: ParseCsvRequest) -> dict[str, Any]:
+    if not payload.user_id or not payload.import_id:
+        raise HTTPException(400, "Missing batch identity")
+    parsed = parse_payload(payload)
+    try:
+        return commit_import(payload.user_id, payload.import_id, parsed)
+    except Exception:
+        raise HTTPException(503, "Journal transaction failed") from None
+
+
+@router.post("/remove")
+def remove(payload: BatchIdentity) -> dict[str, Any]:
+    try:
+        return commit_import(payload.user_id, payload.import_id, None)
+    except Exception:
+        raise HTTPException(503, "Journal transaction failed") from None

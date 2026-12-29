@@ -1,0 +1,3 @@
+# UTC user crontab. Install only after staging acceptance.
+# Inject analytics environment settings from the scheduler secret store.
+30 14 * * 0 cd /srv/tradelens/services/analytics && /srv/tradelens/.venv/bin/python -m app.weekly_job

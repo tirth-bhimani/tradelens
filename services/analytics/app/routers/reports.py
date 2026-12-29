@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from typing import Any
+from secrets import compare_digest
 from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.reports.dispatch import run_weekly_batch
 from app.reports.email_sender import render_weekly_report_html, send_weekly_report_email
 from app.reports.weekly import WeeklyReportEngine, WeeklyReportSummary
 
@@ -25,11 +27,11 @@ class SendWeeklyReportRequest(BaseModel):
     to_email: str
     summary: WeeklyReportSummary
     user_name: str | None = None
-    app_url: str = "http://localhost:3000"
+
 
 
 class BatchCronRequest(BaseModel):
-    secret: str | None = None
+    pass
 
 
 @router.post("/weekly/compute", response_model=WeeklyReportSummary)
@@ -51,7 +53,7 @@ def dispatch_weekly_report(request: SendWeeklyReportRequest) -> dict[str, Any]:
         to_email=request.to_email,
         summary=request.summary,
         user_name=request.user_name,
-        app_url=request.app_url,
+        app_url=settings.next_public_app_url,
     )
 
 
@@ -61,7 +63,7 @@ def preview_weekly_report_html(request: SendWeeklyReportRequest) -> dict[str, st
     html = render_weekly_report_html(
         summary=request.summary,
         user_name=request.user_name,
-        app_url=request.app_url,
+        app_url=settings.next_public_app_url,
     )
     return {"html": html}
 
@@ -78,18 +80,14 @@ def run_batch_weekly_cron(
     token = None
     if authorization and authorization.startswith("Bearer "):
         token = authorization[7:].strip()
-    elif request.secret:
-        token = request.secret
 
-    if not token or token != settings.cron_secret:
+    if len(settings.cron_secret.strip()) < 32 or not token or not compare_digest(token.encode(), settings.cron_secret.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing cron authorization secret.",
         )
 
-    # In production, this queries all active users with weekly_email_enabled
-    return {
-        "status": "success",
-        "processed_users": 0,
-        "message": "Batch weekly report cron completed.",
-    }
+    try:
+        return run_weekly_batch()
+    except Exception:
+        raise HTTPException(503, "Report worker unavailable") from None

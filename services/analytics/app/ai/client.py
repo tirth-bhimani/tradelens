@@ -50,19 +50,19 @@ class AIClient:
             try:
                 return await self._call_anthropic(request)
             except (httpx.HTTPError, json.JSONDecodeError, KeyError, ValueError) as e:
-                logger.warning("Anthropic API call failed (%s). Falling back to deterministic engine.", e)
+                logger.warning("Anthropic API call failed (%s). Falling back to deterministic engine.", type(e).__name__)
 
         elif active_provider == "gemini" and self.gemini_api_key:
             try:
                 return await self._call_gemini(request)
             except (httpx.HTTPError, json.JSONDecodeError, KeyError, ValueError) as e:
-                logger.warning("Gemini API call failed (%s). Falling back to deterministic engine.", e)
+                logger.warning("Gemini API call failed (%s). Falling back to deterministic engine.", type(e).__name__)
 
         elif active_provider == "groq" and self.groq_api_key:
             try:
                 return await self._call_groq(request)
             except (httpx.HTTPError, json.JSONDecodeError, KeyError, ValueError) as e:
-                logger.warning("Groq API call failed (%s). Falling back to deterministic engine.", e)
+                logger.warning("Groq API call failed (%s). Falling back to deterministic engine.", type(e).__name__)
 
         # Default / Fallback: Zero-cost deterministic behavioral engine
         return self._generate_deterministic(request)
@@ -105,13 +105,13 @@ class AIClient:
             return str(data["content"][0]["text"])
 
         if active == "gemini" and self.gemini_api_key:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent?key={self.gemini_api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent"
             payload = {
                 "contents": [{"role": "user", "parts": [{"text": f"{system_instruction}\n\n{prompt}"}]}],
                 "generationConfig": {"temperature": 0.2, "response_mime_type": "application/json"},
             }
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.post(url, json=payload)
+                resp = await client.post(url, headers={"x-goog-api-key": self.gemini_api_key or ""}, json=payload)
                 resp.raise_for_status()
                 data = resp.json()
             return str(data["candidates"][0]["content"]["parts"][0]["text"])
@@ -199,7 +199,6 @@ class AIClient:
         """Calls Google Gemini Flash via REST API with native JSON schema enforcement."""
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent"
-            f"?key={self.gemini_api_key}"
         )
 
         user_content = build_insight_user_prompt(request)
@@ -218,7 +217,7 @@ class AIClient:
         }
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post(url, json=payload)
+            resp = await client.post(url, headers={"x-goog-api-key": self.gemini_api_key or ""}, json=payload)
             resp.raise_for_status()
             data = resp.json()
 
