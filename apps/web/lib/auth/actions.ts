@@ -6,6 +6,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAppOrigin } from "@/lib/config/app-origin";
 
 export interface AuthState {
   error?: string | null;
@@ -136,11 +137,11 @@ export async function signupWithEmail(
  */
 export async function signInWithGoogle(): Promise<void> {
   const supabase = await createClient();
-  const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const configuredAppUrl = getAppOrigin();
 
   let appUrl: string;
-  if (rawAppUrl) {
-    appUrl = rawAppUrl.replace(/\/+$/, "");
+  if (configuredAppUrl) {
+    appUrl = configuredAppUrl;
   } else if (process.env.NODE_ENV === "production") {
     throw new Error("NEXT_PUBLIC_APP_URL environment variable must be configured in production.");
   } else {

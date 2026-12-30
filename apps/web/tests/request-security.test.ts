@@ -10,6 +10,7 @@ import { safeDestination } from "@/lib/auth/redirect";
 import { isProtectedRoute } from "@/lib/supabase/middleware";
 import { readBody } from "@/lib/security/request";
 import { proxy } from "@/proxy";
+import { getAppOrigin } from "@/lib/config/app-origin";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 const site = "https://journal.example.org";
@@ -31,6 +32,17 @@ afterEach(() => {
 });
 
 describe("HTTP boundaries", () => {
+  it("uses Render's public URL when the app URL override is unset", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "https://tradelens-preview.onrender.com/");
+    expect(getAppOrigin()).toBe("https://tradelens-preview.onrender.com");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://journal.example.org");
+    expect(getAppOrigin()).toBe("https://journal.example.org");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
+    expect(getAppOrigin()).toBeNull();
+  });
+
   it("keeps privileged keys out of public Supabase configuration", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     const key = (role: string) => "header." + Buffer.from(JSON.stringify({ role })).toString("base64url") + ".signature";
@@ -63,7 +75,11 @@ describe("HTTP boundaries", () => {
     const denied = await proxy(forged);
     expect(denied.status).toBe(403);
     expect(denied.headers.get("Cache-Control")).toContain("no-store");
-    const redirected = await proxy(new NextRequest(site + "/coach/consent?token=abc"));
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", site);
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await proxy(forged)).status).toBe(403);
+    const redirected = await proxy(new NextRequest("http://localhost:3000/coach/consent?token=abc"));
     const url = new URL(redirected.headers.get("location")!);
     expect(url.origin).toBe(site);
     expect(url.searchParams.get("redirectTo")).toBe("/coach/consent?token=abc");

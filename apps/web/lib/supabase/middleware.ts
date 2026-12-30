@@ -21,14 +21,14 @@ export function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"));
 }
 
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, origin: string) {
   const pathname = request.nextUrl.pathname;
   const isProtected = isProtectedRoute(pathname);
   const isAuth = isAuthRoute(pathname);
   const next = () => NextResponse.next({ request: { headers: request.headers } });
   let response = next();
   const redirect = (path: string) => {
-    const url = new URL(path, process.env.NEXT_PUBLIC_APP_URL || request.url);
+    const url = new URL(path, origin);
     if (path === "/login") url.searchParams.set("redirectTo", pathname + request.nextUrl.search);
     const result = NextResponse.redirect(url);
     for (const cookie of response.cookies.getAll()) result.cookies.set(cookie);

@@ -2,13 +2,14 @@ import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { authRateLimiter } from "@/lib/security/rate-limiter";
+import { getAppOrigin } from "@/lib/config/app-origin";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const prod = process.env.NODE_ENV === "production";
-  const origin = process.env.NEXT_PUBLIC_APP_URL || (prod ? "" : request.nextUrl.origin);
+  const origin = getAppOrigin() || (prod ? "" : request.nextUrl.origin);
   if (!origin || (prod && !origin.startsWith("https://"))) {
     return new NextResponse("Invalid site configuration", { status: 503, headers: privateHeaders });
   }
@@ -34,7 +35,7 @@ export async function proxy(request: NextRequest) {
   ].join("; ");
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", policy);
-  const response = await updateSession(request);
+  const response = await updateSession(request, origin);
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set("Cache-Control", "private, no-store");
   return response;

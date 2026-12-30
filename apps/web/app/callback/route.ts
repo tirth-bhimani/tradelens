@@ -1,6 +1,7 @@
 import { safeDestination } from "@/lib/auth/redirect";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAppOrigin } from "@/lib/config/app-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
   const rawNext = requestUrl.searchParams.get("next") || "/dashboard";
 
   const destination = safeDestination(rawNext);
-  const origin = process.env.NEXT_PUBLIC_APP_URL || requestUrl.origin;
+  const origin = getAppOrigin() || requestUrl.origin;
 
   if (code) {
     const supabase = await createClient();
